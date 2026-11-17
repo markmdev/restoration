@@ -1,0 +1,71 @@
+[
+  {
+    "id": 45434,
+    "title": "Under the Wave off Kanagawa",
+    "painter": "Katsushika Hokusai",
+    "year": "about 1830–32",
+    "trim": [0, 0, 1, 1],
+    "patch": [2207, 1544, 482],
+    "colours": [
+      "#fbf8e3",
+      "#b8b3a0",
+      "#777a77",
+      "#57595c",
+      "#253f5e",
+      "#f0d2a2",
+      "#7d7257"
+    ]
+  },
+  {
+    "id": 436532,
+    "title": "Self-Portrait with a Straw Hat",
+    "painter": "Vincent van Gogh",
+    "year": "1887",
+    "trim": [0.015, 0.012, 0.985, 0.985],
+    "patch": [1231, 1143, 566],
+    "colours": [
+      "#f8e0ac",
+      "#dfc4a8",
+      "#f3ca43",
+      "#b58e62",
+      "#ca5929",
+      "#5f7831",
+      "#68677c",
+      "#403513"
+    ]
+  },
+  {
+    "id": 438822,
+    "title": "The Repast of the Lion",
+    "painter": "Henri Rousseau",
+    "year": "about 1907",
+    "trim": [0.006, 0.01, 0.994, 0.985],
+    "patch": [1487, 480, 570],
+    "colours": [
+      "#d4dae9",
+      "#a3adb3",
+      "#8899a5",
+      "#7f8584",
+      "#55625d",
+      "#334945",
+      "#1d3235"
+    ]
+  },
+  {
+    "id": 438417,
+    "title": "Two Men Contemplating the Moon",
+    "painter": "Caspar David Friedrich",
+    "year": "about 1825–30",
+    "trim": [0.024, 0.028, 0.976, 0.962],
+    "patch": [1560, 1363, 640],
+    "colours": [
+      "#cc9f74",
+      "#b38559",
+      "#9c7256",
+      "#836453",
+      "#765438",
+      "#55391f",
+      "#2d1f15"
+    ]
+  }
+]

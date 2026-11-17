@@ -1,58 +1,22 @@
-import {
-  Endpoint,
-  type GetCounterRsp,
-  type IncCounterReq,
-  type IncCounterRsp,
-} from '../shared/api.ts'
+import {Endpoint, type StateRsp} from '../shared/api.ts'
 
-export async function fetchGetCounter(): Promise<GetCounterRsp | undefined> {
-  let rsp
+/** The response's body when the server said yes, or undefined. */
+export async function call<Rsp>(
+  endpoint: Endpoint,
+  body?: unknown,
+): Promise<Rsp | undefined> {
   try {
-    rsp = await fetch(Endpoint.GetCounter, {
-      headers: {Accept: 'application/json'},
+    const rsp = await fetch(`/${endpoint}`, {
+      headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+      ...(body !== undefined && {method: 'POST', body: JSON.stringify(body)}),
     })
+    if (rsp.ok) return (await rsp.json()) as Rsp
+    console.error(`${endpoint}: ${rsp.status} ${await rsp.text()}`)
   } catch (err) {
-    const msg = `HTTP error: ${err instanceof Error ? err.message : err}`
-    console.error(msg)
-    return
+    console.error(`${endpoint}: ${err}`)
   }
-
-  if (!rsp.ok) {
-    const text = await rsp.text().catch(() => '')
-    const err = `HTTP status ${rsp.status}: ${rsp.statusText}; ${text}`
-    console.error(err)
-    return
-  }
-
-  return (await rsp.json()) as GetCounterRsp
 }
 
-export async function fetchIncCounter(
-  amount: number,
-): Promise<IncCounterRsp | undefined> {
-  const req: IncCounterReq = {amount}
-  let rsp
-  try {
-    rsp = await fetch(Endpoint.IncCounter, {
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      method: 'POST',
-      body: JSON.stringify(req),
-    })
-  } catch (err) {
-    const msg = `HTTP error: ${err instanceof Error ? err.message : err}`
-    console.error(msg)
-    return
-  }
-
-  if (!rsp.ok) {
-    const text = await rsp.text().catch(() => '')
-    const err = `HTTP status ${rsp.status}: ${rsp.statusText}; ${text}`
-    console.error(err)
-    return
-  }
-
-  return (await rsp.json()) as IncCounterRsp
+export function fetchState(): Promise<StateRsp | undefined> {
+  return call<StateRsp>(Endpoint.State)
 }

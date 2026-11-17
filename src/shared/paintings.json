@@ -1,0 +1,79 @@
+[
+  {
+    "id": "45434",
+    "title": "Under the Wave off Kanagawa",
+    "painter": "Katsushika Hokusai",
+    "year": "about 1830–32",
+    "credit": "The Metropolitan Museum of Art, New York. H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
+    "shape": [800, 538],
+    "patch": [0.5719, 0.5952, 0.1249, 0.1858],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#fbf8e3",
+      "#b8b3a0",
+      "#777a77",
+      "#57595c",
+      "#253f5e",
+      "#f0d2a2",
+      "#7d7257"
+    ]
+  },
+  {
+    "id": "436532",
+    "title": "Self-Portrait with a Straw Hat",
+    "painter": "Vincent van Gogh",
+    "year": "1887",
+    "credit": "The Metropolitan Museum of Art, New York. Bequest of Miss Adelaide Milton de Groot (1876-1967), 1967",
+    "shape": [641, 800],
+    "patch": [0.4332, 0.3215, 0.2062, 0.1653],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#f8e0ac",
+      "#dfc4a8",
+      "#f3ca43",
+      "#b58e62",
+      "#ca5929",
+      "#5f7831",
+      "#68677c",
+      "#403513"
+    ]
+  },
+  {
+    "id": "438822",
+    "title": "The Repast of the Lion",
+    "painter": "Henri Rousseau",
+    "year": "about 1907",
+    "credit": "The Metropolitan Museum of Art, New York. Bequest of Sam A. Lewisohn, 1951",
+    "shape": [800, 556],
+    "patch": [0.3888, 0.1732, 0.1514, 0.2179],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#d4dae9",
+      "#a3adb3",
+      "#8899a5",
+      "#7f8584",
+      "#55625d",
+      "#334945",
+      "#1d3235"
+    ]
+  },
+  {
+    "id": "438417",
+    "title": "Two Men Contemplating the Moon",
+    "painter": "Caspar David Friedrich",
+    "year": "about 1825–30",
+    "credit": "The Metropolitan Museum of Art, New York. Wrightsman Fund, 2000",
+    "shape": [800, 635],
+    "patch": [0.3845, 0.4208, 0.1681, 0.2117],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#cc9f74",
+      "#b38559",
+      "#9c7256",
+      "#836453",
+      "#765438",
+      "#55391f",
+      "#2d1f15"
+    ]
+  }
+]

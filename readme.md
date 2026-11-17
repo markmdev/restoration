@@ -1,28 +1,35 @@
-## Devvit Bare Template
+# Restoration
 
-A practical [Devvit](https://developers.reddit.com/) app template with few dependencies. A little simpler at the expense of a little code.
+A daily game for Reddit. A famous old painting shows up with a patch missing. You get twenty seconds to repaint the
+patch with your finger, in colours taken from the painting itself. Then the real patch fades in beside yours.
 
-## Getting Started
+It runs inside a Reddit post, on [Devvit Web](https://developers.reddit.com/docs/).
 
-> Make sure you have Node 22 downloaded on your machine before running!
+## How it works
 
-1. Run `npm create devvit@latest --template=bare`
-2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit Developers.
+- **In the feed** (`public/post.html`): the whole painting with its hole, and one button. Nothing here needs a drag.
+- **The larger view** (`public/paint.html`): the close view of the patch, the palette, two brushes and the clock. When
+  the time is up it shows your repair beside the real patch.
+- **A repair is its strokes**, not a picture (`src/shared/repair.ts`): which colour, which brush, which points. The
+  server only accepts strokes the brush could have made, and it keeps one repair per player per painting.
+- A player can delete their own repair, and a moderator can delete anyone's. Deleting does not give a second go.
+- What the game stores about a player goes after 30 days, and when its post is deleted.
+
+## Paintings
+
+Every painting is in the public domain, from [The Metropolitan Museum of Art's Open Access
+collection](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access).
+
+`tools/paintings.json` lists them in the order they are posted: the Met's object number, the square to repaint, and
+six to eight colours picked from that square's own paint. `python3 tools/cut.py` (needs `pillow`) fetches each
+painting from the Met and cuts the pictures in `public/art/`.
 
 ## Commands
 
-- `npm run playtest [r/sub]`: watches changes, builds, uploads, and installs on Reddit. Accepts an optional subreddit.
-- `npm run build`: builds client and server, including esbuild metafiles.
-- `npm run clean`: removes build outputs.
-- `npm run test`: runs all tests.
-- `npm run format`: fixes lints and formatting.
-- `npm run lint`: checks lints and formatting.
-- `npm run publish`: cleans, builds, uploads, and files a new app review request.
+- `npm test`: types, lint, unit tests and a build.
+- `npm run preview`: the game on your own computer, outside Reddit, at `http://127.0.0.1:8787/post.html`. See
+  `src/test/preview.ts` for how to pick a painting and a player.
+- `npm run playtest`: builds, uploads and installs on a test subreddit, and rebuilds as you save.
+- `npm run format`: fixes lint and formatting.
 
-## Features
-
-- A plain Node.js server with front and backend typing.
-- Tests using the builtin Node.js test runner.
-- Promise misuse linter.
-- Formatter and bundler.
-- TypeScript project skeleton split by environment (frontend, backend, test, etc).
+Built from Reddit's [bare Devvit template](https://github.com/reddit/devvit-template-bare).

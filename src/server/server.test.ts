@@ -2,37 +2,46 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import type {AddressInfo, Server} from 'node:net'
 import {after, before, beforeEach, test} from 'node:test'
-import {type Context, redis, runWithContext} from '@devvit/web/server'
-import {
-  Endpoint,
-  type ErrorRsp,
-  type GetCounterRsp,
-  type IncCounterReq,
-  type IncCounterRsp,
-} from '../shared/api.ts'
+import {type Context, reddit, runWithContext} from '@devvit/web/server'
+import {Endpoint, type StateRsp} from '../shared/api.ts'
+import type {Repair} from '../shared/repair.ts'
+import {hashes, useMemoryRedis} from '../test/memory.ts'
 import {onReq} from './server.ts'
+
+const PAINTER = 't2_painter'
+const OTHER = 't2_other'
+const MOD = 't2_mod'
+const NAMES: {[id: string]: string} = {
+  [PAINTER]: 'painter',
+  [OTHER]: 'other',
+  [MOD]: 'mod',
+}
+const REPAIR: Repair = [
+  [0, 1, 10, 10, 200, 200],
+  [3, 0, 128, 128],
+]
 
 let server: Server
 let serverURL: string
-const redisValues = new Map<string, number>()
-const redisGet = redis.get.bind(redis)
-const redisIncrBy = redis.incrBy.bind(redis)
+const moderators = reddit.getModerators.bind(reddit)
+let realRedis: () => void
 
 before(async () => {
-  redis.get = async key => `${redisValues.get(key) ?? 0}`
-  redis.incrBy = async (key, amount) => {
-    const value = (redisValues.get(key) ?? 0) + amount
-    redisValues.set(key, value)
-    return value
-  }
+  realRedis = useMemoryRedis()
+  reddit.getModerators = ((opts: {username?: string}) => ({
+    all: async () => (opts.username === NAMES[MOD] ? [{}] : []),
+  })) as unknown as typeof reddit.getModerators
 
   server = createServer(async (req, rsp) => {
+    const userId = req.headers['x-player'] as string | undefined
     await runWithContext(
       {
-        appName: 'restoration-daily',
-        postId: 't3_123',
-        userId: 't2_123',
-        username: 'username',
+        appSlug: 'restoration-daily',
+        subredditName: 'restoration_dev',
+        postId: 't3_post',
+        postData: {painting: '45434'},
+        userId,
+        username: userId && NAMES[userId],
       } as unknown as Context,
       () => onReq(req, rsp),
     )
@@ -45,49 +54,127 @@ before(async () => {
 })
 
 after(async () => {
-  redis.get = redisGet
-  redis.incrBy = redisIncrBy
+  realRedis()
+  reddit.getModerators = moderators
   if (!server.listening) return
   await new Promise<void>((resolve, reject) => {
     server.close(err => (err ? reject(err) : resolve()))
   })
 })
 
-beforeEach(() => redisValues.clear())
+beforeEach(() => hashes.clear())
 
-test('get counter', async () => {
-  const rsp = await fetch(`${serverURL}/${Endpoint.GetCounter}`)
-  assert.equal(rsp.status, 200)
-  assert.equal(rsp.headers.get('Content-Type'), 'application/json')
-  assert.deepEqual<GetCounterRsp>(await rsp.json(), {count: 0})
-})
-
-test('inc', async () => {
-  const req: IncCounterReq = {amount: 1}
-  const rsp = await fetch(`${serverURL}/${Endpoint.IncCounter}`, {
-    body: JSON.stringify(req),
-    headers: {'Content-Type': 'application/json'},
+async function post(
+  endpoint: Endpoint,
+  player: string | undefined,
+  body: unknown,
+): Promise<number> {
+  const rsp = await fetch(`${serverURL}/${endpoint}`, {
+    body: JSON.stringify(body),
+    headers: {'Content-Type': 'application/json', 'X-Player': player ?? ''},
     method: 'POST',
   })
+  return rsp.status
+}
+
+async function state(player: string | undefined): Promise<StateRsp> {
+  const rsp = await fetch(`${serverURL}/${Endpoint.State}`, {
+    headers: {'X-Player': player ?? ''},
+  })
   assert.equal(rsp.status, 200)
-  assert.equal(rsp.headers.get('Content-Type'), 'application/json')
-  assert.deepEqual<IncCounterRsp>(await rsp.json(), {count: 1})
+  return (await rsp.json()) as StateRsp
+}
+
+test('a saved repair comes back to its painter, and to nobody else', async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.deepEqual(await state(PAINTER), {
+    player: PAINTER,
+    repair: REPAIR,
+  })
+  assert.deepEqual(await state(OTHER), {player: OTHER})
+  assert.deepEqual(await state(undefined), {})
 })
 
-test('wrong method', async () => {
-  const rsp = await fetch(`${serverURL}/${Endpoint.IncCounter}`)
-  assert.equal(rsp.status, 404)
-  assert.deepEqual<ErrorRsp>(await rsp.json(), {
-    error: 'not found',
-    status: 404,
-  })
+test('a logged-out player cannot save a repair', async () => {
+  assert.equal(
+    await post(Endpoint.SaveRepair, undefined, {strokes: REPAIR}),
+    401,
+  )
 })
 
-test('404', async () => {
-  const rsp = await fetch(serverURL)
-  assert.equal(rsp.status, 404)
-  assert.deepEqual<ErrorRsp>(await rsp.json(), {
-    error: 'not found',
-    status: 404,
-  })
+test('a player gets one repair of a painting', async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(
+    await post(Endpoint.SaveRepair, PAINTER, {strokes: [[1, 1, 5, 5]]}),
+    409,
+  )
+  assert.deepEqual((await state(PAINTER)).repair, REPAIR)
+})
+
+test('a repair a brush could not have painted is refused', async () => {
+  for (const strokes of [
+    [],
+    'a picture',
+    [[0, 1, 10]],
+    [[7, 1, 10, 10]],
+    [[0, 2, 10, 10]],
+    [[0, 1, 10, 304]],
+    [[0, 1, 10.5, 10]],
+    [[0, 1, 10, '10']],
+  ])
+    assert.equal(
+      await post(Endpoint.SaveRepair, PAINTER, {strokes}),
+      400,
+      JSON.stringify(strokes),
+    )
+  assert.equal((await state(PAINTER)).repair, undefined)
+})
+
+test('only its painter or a moderator deletes a repair', async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.DeleteRepair, OTHER, {player: PAINTER}), 403)
+  assert.equal(
+    await post(Endpoint.DeleteRepair, undefined, {player: PAINTER}),
+    401,
+  )
+  assert.deepEqual((await state(PAINTER)).repair, REPAIR)
+
+  assert.equal(await post(Endpoint.DeleteRepair, MOD, {player: PAINTER}), 200)
+  assert.equal((await state(PAINTER)).repair, 'deleted')
+
+  assert.equal(await post(Endpoint.SaveRepair, OTHER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.DeleteRepair, OTHER, {player: OTHER}), 200)
+  assert.equal((await state(OTHER)).repair, 'deleted')
+})
+
+test('deleting a repair removes its strokes and gives no second go', async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(
+    await post(Endpoint.DeleteRepair, PAINTER, {player: PAINTER}),
+    200,
+  )
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 409)
+  for (const hash of hashes.values())
+    for (const value of hash.values()) assert.doesNotMatch(value, /\[/)
+})
+
+test('a logged-in player reports a repair that exists', async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(
+    await post(Endpoint.ReportRepair, undefined, {player: PAINTER}),
+    401,
+  )
+  assert.equal(await post(Endpoint.ReportRepair, OTHER, {player: OTHER}), 404)
+  assert.equal(await post(Endpoint.ReportRepair, OTHER, {player: PAINTER}), 200)
+  assert.equal(hashes.get('reports:t3_post')?.get(`${PAINTER}:${OTHER}`), '1')
+})
+
+test("a deleted post's repairs and reports are removed", async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.ReportRepair, OTHER, {player: PAINTER}), 200)
+  assert.equal(
+    await post(Endpoint.OnPostDelete, undefined, {postId: 't3_post'}),
+    200,
+  )
+  assert.equal(hashes.size, 0)
 })
