@@ -1,0 +1,60 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: #1c1a17;
+  color: #f3eee4;
+  font:
+    16px / 1.4 -apple-system,
+    system-ui,
+    sans-serif;
+}
+main {
+  height: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+p {
+  margin: 0;
+}
+.label b {
+  font:
+    600 17px / 1.2 Georgia,
+    serif;
+  display: block;
+}
+.label span,
+.line {
+  color: #b3aa99;
+  font-size: 14px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.big {
+  padding: 12px 28px;
+  border-radius: 8px;
+  border: 0;
+  background: #e2b33c;
+  color: #1c1a17;
+  font-weight: 600;
+}
+button.quiet {
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid #5b554a;
+  background: #2a2722;
+  justify-self: start;
+}
+[hidden] {
+  display: none;
+}

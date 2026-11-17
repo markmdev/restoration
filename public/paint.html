@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Restoration</title>
+    <link rel="stylesheet" href="look.css">
+    <link rel="modulepreload" href="paint.js">
+    <style>
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    main {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    section {
+      display: grid;
+      gap: 10px;
+      min-height: 0;
+    }
+    #paint {
+      grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+    }
+    .stage {
+      container-type: size;
+      display: grid;
+      place-items: center;
+    }
+    .view {
+      position: relative;
+      width: min(100cqw, 100cqh);
+      aspect-ratio: 1;
+      background: #333 center / cover;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #patch {
+      position: absolute;
+      outline: 2px dashed #fffc;
+      outline-offset: -1px;
+    }
+    .clock {
+      height: 8px;
+      background: #3a362f;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .clock i {
+      display: block;
+      height: 100%;
+      background: #e2b33c;
+    }
+    .colours,
+    .sizes {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .colours button {
+      flex: 1;
+      max-width: 48px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 3px solid #1c1a17;
+      padding: 0;
+    }
+    .sizes button {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 2px solid #5b554a;
+      background: #2a2722;
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+    .sizes i {
+      display: block;
+      border-radius: 50%;
+      background: #f3eee4;
+    }
+    .colours button.on,
+    .sizes button.on {
+      border-color: #fff;
+    }
+    #reveal {
+      align-content: start;
+      overflow-y: auto;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      max-width: 640px;
+      width: 100%;
+      justify-self: center;
+    }
+    .pair figure {
+      margin: 0;
+    }
+    .pair canvas,
+    .pair img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      background: #d8d0c0;
+    }
+    #real {
+      opacity: 0;
+      transition: opacity 1.6s ease;
+    }
+    #real.shown {
+      opacity: 1;
+    }
+    figcaption,
+    .credit {
+      color: #b3aa99;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="label"><b id="title"></b><span id="by"></span></p>
+      <section id="paint" hidden>
+        <div class="stage">
+          <div class="view" id="view"><canvas id="patch"></canvas></div>
+        </div>
+        <div class="clock"><i id="left"></i></div>
+        <p class="line" id="hint">
+          The twenty seconds start when you touch the painting.
+        </p>
+        <div class="colours" id="colours"></div>
+        <div class="sizes" id="sizes"></div>
+      </section>
+      <section id="reveal" hidden>
+        <div class="pair">
+          <figure>
+            <canvas id="mine"></canvas>
+            <figcaption>Your repair</figcaption>
+          </figure>
+          <figure>
+            <img id="real" alt="The real patch">
+            <figcaption>The real patch</figcaption>
+          </figure>
+        </div>
+        <p class="line" id="saved"></p>
+        <button class="big" id="again" type="button" hidden>
+          Save it again
+        </button>
+        <button class="quiet" id="delete" type="button" hidden>
+          Delete my repair
+        </button>
+        <div id="sure" hidden>
+          <p class="line">
+            Delete it? You don't get a second go at this painting.
+          </p>
+          <button class="quiet" id="yes" type="button">Delete</button>
+          <button class="quiet" id="no" type="button">Keep it</button>
+        </div>
+        <p class="credit" id="credit"></p>
+      </section>
+    </main>
+    <script src="paint.js" type="module"></script>
+  </body>
+</html>

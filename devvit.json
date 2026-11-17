@@ -4,28 +4,36 @@
   "post": {
     "entrypoints": {
       "default": {
-        "entry": "splash.html"
+        "entry": "post.html",
+        "height": "tall"
       },
-      "game": {
-        "entry": "game.html"
+      "paint": {
+        "entry": "paint.html"
       }
     }
   },
   "server": {},
+  "permissions": {
+    "redis": true
+  },
   "menu": {
     "items": [
       {
-        "label": "[restoration-daily] New Post",
-        "description": "Create a new restoration-daily post.",
+        "label": "Restoration: post the next painting",
+        "description": "Makes a post with the next painting on the list.",
         "location": "subreddit",
         "endpoint": "/internal/on/menu/new-post"
       }
     ]
   },
   "triggers": {
-    "onAppInstall": "/internal/on/app/install"
+    "onAppInstall": "/internal/on/app/install",
+    "onPostDelete": "/internal/on/post/delete"
   },
   "scripts": {
     "dev": "npm run watch"
+  },
+  "dev": {
+    "subreddit": "restoration_daily_dev"
   }
 }
