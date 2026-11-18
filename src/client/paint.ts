@@ -92,6 +92,11 @@ function startPainting(): void {
     },
   )
 
+  // A stroke that lifts while still moving is a fling to an Android browser, which then swallows the next tap:
+  // the colour the player picks next. A touch it is told to leave alone starts no fling.
+  view.addEventListener('touchstart', ev => ev.preventDefault(), {
+    passive: false,
+  })
   view.addEventListener('pointerdown', ev => {
     if (over) return
     ev.preventDefault()
