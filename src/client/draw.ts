@@ -9,7 +9,7 @@ import {
 } from '../shared/repair.ts'
 
 /** The bare canvas where the paint is missing. */
-const GROUND = '#d8d0c0'
+const GROUND = '#c9a678'
 
 export function thisPainting(): Painting {
   const painting = findPainting(context.postData?.painting)

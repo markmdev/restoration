@@ -14,6 +14,7 @@ import {
 } from '../shared/repair.ts'
 import {paintRepair, paintStroke, place, prepare, thisPainting} from './draw.ts'
 import {call, fetchState} from './fetch.ts'
+import {blob, tear} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T
@@ -31,10 +32,12 @@ let stroke: Stroke | undefined
 let startedAt = 0
 let over = false
 
-$('title').textContent = painting.title
-$('by').textContent = `${painting.painter}, ${painting.year}`
+$('versus').textContent = `${painting.known}'s`
+$('whose').textContent = `${painting.known}'s`
+$('year').textContent = painting.year
 $('credit').textContent = painting.credit
 $<HTMLImageElement>('real').src = `art/${painting.id}-patch.jpg`
+$<HTMLImageElement>('real').alt = `The real patch, by ${painting.painter}`
 
 if (state?.repair) reveal(state.repair)
 else startPainting()
@@ -63,14 +66,15 @@ function choices(
 function startPainting(): void {
   $('paint').hidden = false
   view.style.backgroundImage = `url(art/${painting.id}-view.jpg)`
-  place(patch, painting.patchInView)
+  place($('hole'), painting.patchInView)
+  tear($('hole'))
   ctx = prepare(patch)
   choices(
     $('colours'),
     painting.colours.length,
     colour,
     (button, i) => {
-      button.style.background = painting.colours[i] as string
+      button.innerHTML = blob(painting.colours[i] as string, i + 3)
       button.ariaLabel = `Colour ${i + 1}`
     },
     i => {
@@ -82,6 +86,7 @@ function startPainting(): void {
     SIZES.length,
     size,
     (button, i) => {
+      button.classList.add('cut')
       const dot = document.createElement('i')
       dot.style.width = dot.style.height = `${(SIZES[i] as number) * 1.4}px`
       button.append(dot)
@@ -142,7 +147,8 @@ function at(ev: PointerEvent): [number, number] {
 
 function tick(): void {
   const used = (performance.now() - startedAt) / 1000
-  $('left').style.width = `${Math.max(0, 100 - (used / SECONDS) * 100)}%`
+  $('left').style.setProperty('--left', `${Math.max(0, 1 - used / SECONDS)}`)
+  $('seconds').textContent = `${Math.max(0, Math.ceil(SECONDS - used))}`
   if (used < SECONDS) requestAnimationFrame(tick)
   else {
     over = true
