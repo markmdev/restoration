@@ -10,7 +10,7 @@ import {findPainting, paintings} from '../shared/paintings.ts'
 import type {Repair} from '../shared/repair.ts'
 import {useMemoryRedis} from './memory.ts'
 
-const USAGE = `The game outside Reddit, for working on its pages. Repairs last until it stops.
+const USAGE = `The game outside Reddit, for working on its pages, on 127.0.0.1:${PORT} (PORT= changes it). Repairs last until it stops.
   http://127.0.0.1:8787/post.html                                 the feed, logged out, the first painting
   http://127.0.0.1:8787/paint.html?painting=436532&player=me      the larger view, as a logged-in player
   …&wall=37                                                       37 made-up repairs on today's wall
@@ -18,6 +18,7 @@ const USAGE = `The game outside Reddit, for working on its pages. Repairs last u
   …&mod=1                                                         the player moderates the subreddit
   wall.html, judge.html and yesterday.html open those views. Reddit's own parts (opening one view from another) only work on Reddit.`
 
+const PORT = Number(process.env.PORT ?? 8787)
 const TODAY = 't3_preview' as T3
 const YESTERDAY = 't3_yesterday' as T3
 const TYPES: {[ext: string]: string} = {
@@ -187,4 +188,4 @@ createServer(async (req, rsp) => {
   } catch {
     rsp.writeHead(404).end()
   }
-}).listen(8787, '127.0.0.1', () => console.log(USAGE))
+}).listen(PORT, '127.0.0.1', () => console.log(USAGE))
