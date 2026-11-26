@@ -80,6 +80,7 @@ button.pin {
   white-space: nowrap;
 }
 .pin.mine .ring {
+  will-change: transform;
   position: absolute;
   inset: -12px -10px -10px -12px;
   width: calc(100% + 22px);
