@@ -86,23 +86,24 @@ async function vote(chosen: HTMLElement, winner: string): Promise<void> {
   const [a, b] = pair
   const req = {a: a.player, b: b.player, winner} as VoteReq
   chosen.classList.add('chosen')
+  $('skip').hidden = true
   const pick = chosen.querySelector('.pick') as HTMLElement
   pick.textContent = 'Closer!'
   if (!(await call<OkRsp>(Endpoint.Vote, req))) {
     chosen.classList.remove('chosen')
     pick.textContent = 'This one'
+    $('skip').hidden = false
     $('judged').textContent = "That vote didn't count. Try again."
     return
   }
   judged++
   $('judged').textContent = judgedWords()
-  $('skip').hidden = true
   $('next').hidden = false
 }
 
 $('next').addEventListener('click', () => void next())
 $('skip').addEventListener('click', () => {
-  if (!pair) return
+  if (!pair || $('two').querySelector('.chosen')) return
   const [a, b] = pair
   void next(
     a.player < b.player ? `${a.player}:${b.player}` : `${b.player}:${a.player}`,
