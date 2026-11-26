@@ -87,3 +87,20 @@ test('a voter who judged every pair gets none', () => {
   )
   assert.equal(nextPair([A, D], D, []), undefined)
 })
+
+test('lopsided pairs settle to the places the votes give, however many votes they had', () => {
+  const votes: Vote[] = []
+  for (let i = 0; i < 5; i++) votes.push(vote(`t2_v${i}` as T2, A, B))
+  for (let i = 0; i < 905; i++) votes.push(vote(`t2_w${i}` as T2, C, D))
+  for (let i = 0; i < 100; i++) votes.push(vote(`t2_x${i}` as T2, D, C))
+  const {order} = standings([A, B, C, D], votes)
+  assert.deepEqual(
+    order.map(({player, place, joint}) => [player, place, joint]).sort(),
+    [
+      [A, 1, true],
+      [B, 3, true],
+      [C, 1, true],
+      [D, 3, true],
+    ],
+  )
+})
