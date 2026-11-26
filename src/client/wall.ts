@@ -74,7 +74,7 @@ function dress(page: WallRsp): boolean {
   $('count').textContent = few
     ? `${count(page.total, 'repair', 'repairs')} so far`
     : count(page.total, 'repair', 'repairs')
-  $('heading').textContent = painted ? "You're on the wall!" : "Today's repairs"
+  $('heading').textContent = painted ? "You're on the wall!" : "Today's wall"
   if (few) {
     const wanted = others === 1 ? 'one more is' : 'two more are'
     $('about').textContent = painted
@@ -107,9 +107,12 @@ function openOne(print: Print): void {
   $('keep').hidden = !player
   $('remove').hidden = !moderator
   $('ask-row').hidden = !player && !moderator
-  const reported = print.reports
-    ? ` Reported ${count(print.reports, 'time', 'times')}.`
-    : ''
+  const reported =
+    print.reports === 1
+      ? ' Reported once.'
+      : print.reports
+        ? ` Reported ${print.reports.toLocaleString('en-US')} times.`
+        : ''
   $('ask-words').textContent = player
     ? `Report this repair to the subreddit's moderators?${moderator ? reported : ''}`
     : 'Log in to Reddit to report a repair.'

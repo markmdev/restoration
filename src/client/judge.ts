@@ -54,7 +54,7 @@ async function next(skip?: string): Promise<void> {
   pair = got.pair
   if (!pair) {
     finish(
-      "You've judged every pair there is for now. More repairs come in through the day.",
+      "You've judged every pair for now! More repairs come in through the day.",
     )
     return
   }
