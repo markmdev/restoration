@@ -6,6 +6,7 @@ export type Painting = {
   id: string
   title: string
   painter: string
+  known: string
   year: string
   credit: string
   /** Width and height of the whole painting's picture. */

@@ -50,6 +50,7 @@ for p in json.load(open("tools/paintings.json")):
         "id": str(p["id"]),
         "title": p["title"],
         "painter": p["painter"],
+        "known": p["known"],
         "year": p["year"],
         "credit": "The Metropolitan Museum of Art, New York. " + record["creditLine"],
         "shape": [whole.width, whole.height],

@@ -4,58 +4,211 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Restoration</title>
+    <link
+      rel="preload"
+      href="fonts/shantell-display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link
+      rel="preload"
+      href="fonts/shantell-text.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
     <link rel="stylesheet" href="look.css">
     <link rel="modulepreload" href="post.js">
     <style>
-    main {
-      grid-template-rows: minmax(0, 1fr) auto auto auto;
-      justify-items: center;
-      text-align: center;
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
     .wall {
       container-type: size;
-      width: 100%;
-      height: 100%;
-      padding: 8px;
+      flex: 1;
+      min-height: 0;
+      padding: 22px 24px 12px;
       display: grid;
       place-items: center;
     }
+    .stage {
+      position: relative;
+      rotate: -1.6deg;
+      width: min(100cqw, (100cqh - 20px) * var(--shape) + 20px);
+    }
     .painting {
       position: relative;
-      margin: 0;
-      width: min(100cqw, 100cqh * var(--shape));
       aspect-ratio: var(--shape);
-      box-shadow:
-        0 0 0 6px #3a2f22,
-        0 8px 24px #0009;
     }
     .painting img {
       display: block;
       width: 100%;
       height: 100%;
     }
-    .hole {
-      position: absolute;
-      background: #d8d0c0;
+    .tape.l {
+      left: -22px;
+      top: -8px;
+      rotate: -38deg;
     }
-    .hole canvas {
-      width: 100%;
-      height: 100%;
-      vertical-align: top;
+    .tape.r {
+      right: -22px;
+      top: -8px;
+      rotate: 36deg;
+    }
+    .below {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .caption {
+      font-size: 12px;
+      color: var(--soft);
+      line-height: 1.25;
+      rotate: -1deg;
+    }
+    .gone:not([hidden]) {
+      flex: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 2px;
+      rotate: 3deg;
+    }
+    .gone svg {
+      width: 34px;
+      height: 30px;
+    }
+    .go {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .go button {
+      rotate: -2deg;
+      flex: none;
+    }
+    .go p {
+      flex: 1 1 110px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    @media (min-width: 600px) {
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 230px;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 0 34px;
+      }
+      header {
+        grid-column: 1 / -1;
+      }
+      .wall {
+        padding: 30px 34px 22px;
+      }
+      .side {
+        align-self: end;
+        padding-bottom: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .below {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 18px;
+      }
+      .caption {
+        font-size: 14px;
+      }
+      .go {
+        flex-direction: column;
+        align-items: flex-start;
+        margin: 0;
+      }
+      .go p {
+        font-size: 15px;
+      }
     }
     </style>
   </head>
   <body>
+    <svg class="defs" aria-hidden="true">
+      <filter id="wob" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+      </filter>
+      <filter id="crayon" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d" />
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="1.1"
+          numOctaves="2"
+          seed="9"
+          result="g"
+        />
+        <feColorMatrix
+          in="g"
+          type="matrix"
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95"
+          result="m"
+        />
+        <feComposite in="d" in2="m" operator="in" />
+      </filter>
+    </svg>
     <main>
+      <header>
+        <h1>Restoration</h1>
+        <span class="chip cut">20 seconds</span>
+      </header>
       <div class="wall">
-        <figure class="painting" id="painting">
-          <img id="whole" alt="">
-          <div class="hole" id="hole"><canvas id="mine" hidden></canvas></div>
-        </figure>
+        <div class="stage" id="stage">
+          <i class="tape l"></i><i class="tape r"></i>
+          <div class="print">
+            <div class="painting">
+              <img id="whole" alt="">
+              <div class="hole" id="hole">
+                <canvas id="mine" hidden></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <p class="label"><b id="title"></b><span id="by"></span></p>
-      <p class="line" id="line">Twenty seconds. Repaint it.</p>
-      <button class="big" id="open" type="button">Start</button>
+      <div class="side">
+        <div class="below">
+          <p class="caption" id="caption"></p>
+          <p class="gone" id="gone">
+            <svg viewBox="0 0 34 30" aria-hidden="true">
+              <path class="mark" d="M30 27C22 25 12 19 8 5M8 5l-4 8M8 5l9 3" />
+            </svg>
+            <span class="note">this bit<br>is gone!</span>
+          </p>
+        </div>
+        <div class="go">
+          <button class="cut lift hot" id="open" type="button">
+            <span id="open-words">Repaint it!</span>
+          </button>
+          <p id="line">Twenty seconds.<br>One go each.</p>
+        </div>
+      </div>
     </main>
     <script src="post.js" type="module"></script>
   </body>
