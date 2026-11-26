@@ -2,7 +2,7 @@ import {context} from '@devvit/web/client'
 import {Endpoint, type StandingsRsp} from '../shared/api.ts'
 import {findPainting} from '../shared/paintings.ts'
 import {call} from './fetch.ts'
-import {count, pin, placeWords} from './prints.ts'
+import {count, overflows, pin, placeWords} from './prints.ts'
 import {crayon} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
@@ -85,7 +85,6 @@ async function load(from: number): Promise<void> {
       pin(print, colours, shown++, {mine: print.player === context.userId}),
     )
   if (page.next !== undefined) {
-    document.body.classList.add('long')
     const more = document.createElement('div')
     more.className = 'more'
     const button = document.createElement('button')
@@ -100,6 +99,8 @@ async function load(from: number): Promise<void> {
     crayon(button)
   }
   if (!rest.children.length) rest.hidden = true
+  if (page.next !== undefined || overflows($('order')) || overflows(rest))
+    document.body.classList.add('long')
 }
 
 await load(0)

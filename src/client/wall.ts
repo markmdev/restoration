@@ -9,7 +9,7 @@ import {
 import type {Repair} from '../shared/repair.ts'
 import {paintRepair, thisPainting} from './draw.ts'
 import {call, fetchState} from './fetch.ts'
-import {count, pin} from './prints.ts'
+import {count, overflows, pin} from './prints.ts'
 import {crayon} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
@@ -22,6 +22,7 @@ const painted = Array.isArray(state?.repair)
 let moderator = false
 let shown = 0
 let opened: Print | undefined
+let scrolls = false
 
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 
@@ -52,7 +53,6 @@ async function load(from: number): Promise<void> {
     board.append(empty)
   }
   if (page.next !== undefined) {
-    document.body.classList.add('long')
     const more = document.createElement('div')
     more.className = 'more'
     const button = document.createElement('button')
@@ -66,6 +66,8 @@ async function load(from: number): Promise<void> {
     board.append(more)
     crayon(button)
   }
+  scrolls = scrolls || page.next !== undefined || overflows(board)
+  document.body.classList.toggle('long', scrolls)
 }
 
 function dress(page: WallRsp): boolean {
@@ -122,7 +124,7 @@ function closeOne(): void {
   opened = undefined
   $('one').hidden = true
   $('wall').hidden = false
-  if ($('board').querySelector('.more')) document.body.classList.add('long')
+  document.body.classList.toggle('long', scrolls)
 }
 
 $('back').addEventListener('click', closeOne)

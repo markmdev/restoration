@@ -85,3 +85,10 @@ export function pin(
   })
   return el
 }
+
+export function overflows(list: HTMLElement): boolean {
+  return (
+    list.scrollHeight > list.clientHeight + 1 ||
+    document.documentElement.scrollHeight > innerHeight + 1
+  )
+}
