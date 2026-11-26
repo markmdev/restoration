@@ -94,10 +94,6 @@ h1 {
   pointer-events: none;
 }
 .edge rect {
-  x: 1.5px;
-  y: 1.5px;
-  width: calc(100% - 3px);
-  height: calc(100% - 3px);
   fill: var(--fill, var(--white));
   stroke: var(--ink);
   stroke-width: 3px;
