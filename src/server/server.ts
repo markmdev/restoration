@@ -230,9 +230,13 @@ async function routeWall(from: number): Promise<WallRsp> {
   )
   const page = order.slice(from, from + PAGE)
   const next = from + PAGE < order.length ? from + PAGE : undefined
+  const votes = (await dbVotes(t3)).filter(
+    vote => repairs.has(vote.a) && repairs.has(vote.b),
+  ).length
   return {
     prints: await prints(t3, page, repairs),
     total: order.length,
+    votes,
     ...(next !== undefined && {next}),
     moderator: await isModerator(),
   }

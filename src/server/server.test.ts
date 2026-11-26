@@ -259,6 +259,7 @@ test('a deleted repair leaves the wall and its votes stop counting', async () =>
     [OTHER],
   )
   assert.equal(wall.total, 1)
+  assert.equal(wall.votes, 0)
   assert.equal(hashes.get('painters:t3_post')?.has(PAINTER), false)
   assert.equal((await state(OTHER)).wall, 1)
 })

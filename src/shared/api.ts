@@ -25,6 +25,7 @@ export type Print = {player: T2; name: string; repair: Repair}
 export type WallRsp = {
   prints: Print[]
   total: number
+  votes: number
   next?: number
   moderator: boolean
 }
