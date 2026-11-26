@@ -76,23 +76,32 @@ h1 {
   position: relative;
   isolation: isolate;
 }
-.cut::before,
 .cut::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  z-index: -1;
-}
-.cut::before {
-  background: var(--fill, var(--white));
-  border: 3px solid var(--ink);
-  filter: url(#crayon);
-}
-.cut::after {
   inset: 3px;
+  border-radius: inherit;
   z-index: -2;
   background: color-mix(in srgb, var(--fill, var(--white)) 78%, white);
+}
+.edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: -1;
+  pointer-events: none;
+}
+.edge rect {
+  x: 1.5px;
+  y: 1.5px;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  fill: var(--fill, var(--white));
+  stroke: var(--ink);
+  stroke-width: 3px;
+  filter: url(#crayon);
 }
 .cut.lift::after {
   box-shadow: 6px 7px 0 1px var(--ink);
@@ -132,7 +141,7 @@ button.small {
   white-space: nowrap;
   --fill: var(--sun);
   padding: 6px 10px 7px;
-  border-radius: 20px;
+  border-radius: 14px;
   font-weight: 700;
   font-size: 11.5px;
   rotate: 2deg;

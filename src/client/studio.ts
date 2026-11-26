@@ -42,6 +42,18 @@ const RIM = tornEdge(4.5)
 const svgPoints = (points: Points): string =>
   points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
 
+export function crayon(cut: HTMLElement): void {
+  const radius = getComputedStyle(cut).borderTopLeftRadius
+  const edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  edge.classList.add('edge')
+  edge.setAttribute('aria-hidden', 'true')
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+  shape.setAttribute('rx', radius)
+  shape.setAttribute('ry', radius)
+  edge.append(shape)
+  cut.prepend(edge)
+}
+
 export function tear(hole: HTMLElement): void {
   hole.insertAdjacentHTML(
     'afterbegin',

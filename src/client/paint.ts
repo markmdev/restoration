@@ -14,11 +14,12 @@ import {
 } from '../shared/repair.ts'
 import {paintRepair, paintStroke, place, prepare, thisPainting} from './draw.ts'
 import {call, fetchState} from './fetch.ts'
-import {blob, tear} from './studio.ts'
+import {blob, crayon, tear} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T
 
+for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 const painting = thisPainting()
 const patch = $<HTMLCanvasElement>('patch')
 // A stroke may start beside the patch and sweep into it, so the whole view takes the brush.
@@ -96,6 +97,7 @@ function startPainting(): void {
       size = i
     },
   )
+  for (const cut of $('sizes').children) crayon(cut as HTMLElement)
 
   // A stroke that lifts while still moving is a fling to an Android browser, which then swallows the next tap:
   // the colour the player picks next. A touch it is told to leave alone starts no fling.

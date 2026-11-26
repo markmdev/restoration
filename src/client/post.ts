@@ -1,11 +1,12 @@
 import {requestExpandedMode} from '@devvit/web/client'
 import {paintRepair, place, thisPainting} from './draw.ts'
 import {fetchState} from './fetch.ts'
-import {tear} from './studio.ts'
+import {crayon, tear} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T
 
+for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 const painting = thisPainting()
 $('stage').style.setProperty(
   '--shape',
@@ -33,11 +34,11 @@ async function refresh(): Promise<void> {
   $('gone').hidden = repair !== 'deleted'
   if (repair === 'deleted') {
     $('line').textContent = 'You deleted your repair.'
-    $('open').textContent = 'See the real one'
+    $('open-words').textContent = 'See the real one'
   } else {
     paintRepair(mine, repair, painting.colours)
     $('line').textContent = 'You repaired this one.'
-    $('open').textContent = 'See it beside the real one'
+    $('open-words').textContent = 'See it beside the real one'
   }
 }
 
