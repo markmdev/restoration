@@ -59,7 +59,10 @@ async function load(from: number): Promise<void> {
     button.type = 'button'
     button.className = 'cut small'
     button.textContent = 'Show more'
-    button.addEventListener('click', () => void load(page.next as number))
+    button.addEventListener('click', () => {
+      button.disabled = true
+      void load(page.next as number)
+    })
     const of = document.createElement('span')
     of.textContent = `${shown.toLocaleString('en-US')} of ${page.total.toLocaleString('en-US')}`
     more.append(button, of)
@@ -130,9 +133,11 @@ function closeOne(): void {
 $('back').addEventListener('click', closeOne)
 $('keep').addEventListener('click', closeOne)
 $('report').addEventListener('click', async () => {
-  if (!opened) return
-  const req: RepairReq = {player: opened.player}
+  const reported = opened
+  if (!reported) return
+  const req: RepairReq = {player: reported.player}
   const done = await call<OkRsp>(Endpoint.ReportRepair, req)
+  if (opened !== reported) return
   $('ask-words').textContent = done
     ? "Reported. The subreddit's moderators will look at it."
     : "The report didn't go through. Try again."
@@ -142,10 +147,12 @@ $('report').addEventListener('click', async () => {
   }
 })
 $('remove').addEventListener('click', async () => {
-  if (!opened) return
-  const req: RepairReq = {player: opened.player}
+  const removed = opened
+  if (!removed) return
+  const req: RepairReq = {player: removed.player}
   if (!(await call<OkRsp>(Endpoint.DeleteRepair, req))) {
-    $('ask-words').textContent = "It wasn't removed. Try again."
+    if (opened === removed)
+      $('ask-words').textContent = "It wasn't removed. Try again."
     return
   }
   $('board').replaceChildren()

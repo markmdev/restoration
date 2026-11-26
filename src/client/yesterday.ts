@@ -91,7 +91,10 @@ async function load(from: number): Promise<void> {
     button.type = 'button'
     button.className = 'cut small'
     button.textContent = 'Show more'
-    button.addEventListener('click', () => void load(page.next as number))
+    button.addEventListener('click', () => {
+      button.disabled = true
+      void load(page.next as number)
+    })
     const of = document.createElement('span')
     of.textContent = `${shown.toLocaleString('en-US')} of ${page.repairs.toLocaleString('en-US')}`
     more.append(button, of)
