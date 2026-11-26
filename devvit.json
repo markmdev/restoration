@@ -9,6 +9,15 @@
       },
       "paint": {
         "entry": "paint.html"
+      },
+      "wall": {
+        "entry": "wall.html"
+      },
+      "judge": {
+        "entry": "judge.html"
+      },
+      "yesterday": {
+        "entry": "yesterday.html"
       }
     }
   },

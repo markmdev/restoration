@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Restoration</title>
+    <link
+      rel="preload"
+      href="fonts/shantell-display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link
+      rel="preload"
+      href="fonts/shantell-text.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link rel="stylesheet" href="look.css">
+    <link rel="stylesheet" href="wall.css">
+    <link rel="modulepreload" href="yesterday.js">
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <filter id="wob" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+      </filter>
+      <filter id="crayon" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d" />
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="1.1"
+          numOctaves="2"
+          seed="9"
+          result="g"
+        />
+        <feColorMatrix
+          in="g"
+          type="matrix"
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95"
+          result="m"
+        />
+        <feComposite in="d" in2="m" operator="in" />
+      </filter>
+    </svg>
+    <main>
+      <section class="order" id="order">
+        <header>
+          <h1>Yesterday's wall</h1>
+          <span class="chip cut" id="count"></span>
+        </header>
+        <div class="podium" id="podium"></div>
+        <p class="tally" id="tally" hidden>
+          Players' votes put them in this order.
+        </p>
+        <div class="yours cut" id="yours" hidden>
+          <p id="yours-words"></p>
+        </div>
+        <div class="realref">
+          <i class="tape"></i>
+          <div class="print"><img class="r" id="real" alt=""></div>
+          <span class="note" id="real-name"></span>
+        </div>
+        <div class="rest cut" id="rest"></div>
+      </section>
+    </main>
+    <script src="yesterday.js" type="module"></script>
+  </body>
+</html>

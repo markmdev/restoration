@@ -1,3 +1,4 @@
+import {requestExpandedMode} from '@devvit/web/client'
 import {
   Endpoint,
   type OkRsp,
@@ -14,15 +15,16 @@ import {
 } from '../shared/repair.ts'
 import {paintRepair, paintStroke, place, prepare, thisPainting} from './draw.ts'
 import {call, fetchState} from './fetch.ts'
+import {count} from './prints.ts'
 import {blob, crayon, tear} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T
 
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
+const YOURS_ALONE_MS = 600
 const painting = thisPainting()
 const patch = $<HTMLCanvasElement>('patch')
-// A stroke may start beside the patch and sweep into it, so the whole view takes the brush.
 const view = $('view')
 const state = await fetchState()
 const repair: Repair = []
@@ -99,9 +101,9 @@ function startPainting(): void {
   )
   for (const cut of $('sizes').children) crayon(cut as HTMLElement)
 
-  // A stroke that lifts while still moving is a fling to an Android browser, which then swallows the next tap:
-  // the colour the player picks next. A touch it is told to leave alone starts no fling.
-  view.addEventListener('touchstart', ev => ev.preventDefault(), {
+  const noAndroidFlingToSwallowTheNextTap = (ev: TouchEvent): void =>
+    ev.preventDefault()
+  view.addEventListener('touchstart', noAndroidFlingToSwallowTheNextTap, {
     passive: false,
   })
   view.addEventListener('pointerdown', ev => {
@@ -131,7 +133,6 @@ function startPainting(): void {
     view.addEventListener(lifted, () => {
       stroke = undefined
     })
-  // Turning the phone resizes the patch, and a resized canvas is blank.
   addEventListener('resize', () => {
     if (over) return
     ctx = prepare(patch)
@@ -168,10 +169,10 @@ function reveal(shown: Repair | 'deleted'): void {
     $('saved').textContent = 'You deleted your repair of this painting.'
   } else {
     paintRepair($('mine'), shown, painting.colours)
-    if (shown !== repair) saved()
+    if (shown !== repair) void saved()
   }
-  // A beat with the player's own repair alone, then the real one fades in beside it.
-  setTimeout(() => $('real').classList.add('shown'), shown === repair ? 600 : 0)
+  const aloneFirst = shown === repair ? YOURS_ALONE_MS : 0
+  setTimeout(() => $('real').classList.add('shown'), aloneFirst)
 }
 
 async function save(): Promise<void> {
@@ -183,16 +184,23 @@ async function save(): Promise<void> {
   }
   $('saved').textContent = 'Saving…'
   const req: SaveRepairReq = {strokes: repair}
-  if (await call<OkRsp>(Endpoint.SaveRepair, req)) saved()
+  if (await call<OkRsp>(Endpoint.SaveRepair, req)) await saved()
   else {
     $('saved').textContent = "Your repair didn't save."
     $('again').hidden = false
   }
 }
 
-function saved(): void {
+async function saved(): Promise<void> {
   $('saved').textContent = 'Your repair is saved.'
   $('delete').hidden = false
+  const now = await fetchState()
+  if (!now || !Array.isArray(now.repair)) return
+  const others = now.wall - 1
+  $('saved').textContent = others
+    ? `Saved. You're on today's wall with ${count(others, 'other', 'others')}.`
+    : "Saved. You're the first on today's wall!"
+  $('to-wall').hidden = false
 }
 
 $('again').addEventListener('click', () => void save())
@@ -212,5 +220,9 @@ $('yes').addEventListener('click', async () => {
     return
   }
   $('sure').hidden = true
+  $('to-wall').hidden = true
   reveal('deleted')
 })
+$('to-wall').addEventListener('click', ev =>
+  requestExpandedMode(ev, 'wall', {title: "Today's wall"}),
+)

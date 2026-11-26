@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Restoration</title>
+    <link
+      rel="preload"
+      href="fonts/shantell-display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link
+      rel="preload"
+      href="fonts/shantell-text.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link rel="stylesheet" href="look.css">
+    <link rel="stylesheet" href="wall.css">
+    <link rel="modulepreload" href="wall.js">
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <filter id="wob" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+      </filter>
+      <filter id="crayon" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d" />
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="1.1"
+          numOctaves="2"
+          seed="9"
+          result="g"
+        />
+        <feColorMatrix
+          in="g"
+          type="matrix"
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95"
+          result="m"
+        />
+        <feComposite in="d" in2="m" operator="in" />
+      </filter>
+    </svg>
+    <main>
+      <section class="wallpage" id="wall">
+        <header>
+          <h1>Today's wall</h1>
+          <span class="chip cut" id="count"></span>
+        </header>
+        <div class="board cut" id="board"></div>
+        <section class="result cut" id="result">
+          <h2 id="heading">You're on the wall!</h2>
+          <p id="about"></p>
+          <div class="row" id="judge-row" hidden>
+            <button class="cut lift blue" id="judge" type="button">
+              Judge two repairs
+            </button>
+            <span id="votes"></span>
+          </div>
+        </section>
+      </section>
+      <section class="one" id="one" hidden>
+        <header>
+          <button class="link" id="back" type="button">
+            ← Back to the wall
+          </button>
+        </header>
+        <div class="big">
+          <i class="tape"></i>
+          <div class="print"><canvas class="r" id="big"></canvas></div>
+          <p class="by" id="by"></p>
+        </div>
+        <div class="ask cut" id="ask">
+          <p id="ask-words"></p>
+          <div class="row" id="ask-row">
+            <button class="cut lift hot small" id="report" type="button">
+              Report it
+            </button>
+            <button class="cut small" id="keep" type="button">Keep it</button>
+            <button class="cut small" id="remove" type="button" hidden>
+              Remove it
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="wall.js" type="module"></script>
+  </body>
+</html>

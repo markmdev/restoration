@@ -1,8 +1,7 @@
 import {Endpoint, type StateRsp} from '../shared/api.ts'
 
-/** The response's body when the server said yes, or undefined. */
 export async function call<Rsp>(
-  endpoint: Endpoint,
+  endpoint: Endpoint | `${Endpoint}?${string}`,
   body?: unknown,
 ): Promise<Rsp | undefined> {
   try {

@@ -70,10 +70,11 @@ export function nextPair(
   voter: T2,
   votes: readonly Vote[],
   random: () => number = Math.random,
+  skip?: string,
 ): [T2, T2] | undefined {
   const live = new Set(repairs)
   const seen = new Map<T2, number>()
-  const judged = new Set<string>()
+  const judged = new Set<string>(skip ? [skip] : [])
   for (const vote of votes) {
     if (!live.has(vote.a) || !live.has(vote.b)) continue
     for (const player of [vote.a, vote.b])
