@@ -53,8 +53,11 @@ async function next(skip?: string): Promise<void> {
   $('judged').textContent = judgedWords()
   pair = got.pair
   if (!pair) {
+    $('judged').hidden = !judged
     finish(
-      "You've judged every pair for now! More repairs come in through the day.",
+      judged
+        ? "You've judged every pair for now! More repairs come in through the day."
+        : 'Nothing to judge yet! More repairs come in through the day.',
     )
     return
   }
