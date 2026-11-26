@@ -42,16 +42,32 @@ const RIM = tornEdge(4.5)
 const svgPoints = (points: Points): string =>
   points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
 
+const SVG = 'http://www.w3.org/2000/svg'
+const STROKE = 3
+const shapes = new Map<Element, SVGRectElement>()
+const fit = new ResizeObserver(entries => {
+  for (const {target, borderBoxSize} of entries) {
+    const {inlineSize, blockSize} = borderBoxSize[0] as ResizeObserverSize
+    const shape = shapes.get(target) as SVGRectElement
+    shape.setAttribute('width', `${Math.max(0, inlineSize - STROKE)}`)
+    shape.setAttribute('height', `${Math.max(0, blockSize - STROKE)}`)
+  }
+})
+
 export function crayon(cut: HTMLElement): void {
   const radius = getComputedStyle(cut).borderTopLeftRadius
-  const edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const edge = document.createElementNS(SVG, 'svg')
   edge.classList.add('edge')
   edge.setAttribute('aria-hidden', 'true')
-  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+  const shape = document.createElementNS(SVG, 'rect')
+  shape.setAttribute('x', `${STROKE / 2}`)
+  shape.setAttribute('y', `${STROKE / 2}`)
   shape.setAttribute('rx', radius)
   shape.setAttribute('ry', radius)
   edge.append(shape)
   cut.prepend(edge)
+  shapes.set(cut, shape)
+  fit.observe(cut, {box: 'border-box'})
 }
 
 export function tear(hole: HTMLElement): void {
