@@ -7,6 +7,20 @@
       content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
     >
     <title>Restoration</title>
+    <link
+      rel="preload"
+      href="fonts/shantell-display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link
+      rel="preload"
+      href="fonts/shantell-text.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
     <link rel="stylesheet" href="look.css">
     <link rel="modulepreload" href="paint.js">
     <style>
@@ -14,101 +28,202 @@
       user-select: none;
       -webkit-user-select: none;
     }
-    main {
-      grid-template-rows: auto minmax(0, 1fr);
-    }
-    section {
-      display: grid;
-      gap: 10px;
+    section:not([hidden]) {
+      height: 100%;
       min-height: 0;
+      display: flex;
+      flex-direction: column;
     }
     #paint {
-      grid-template-rows: minmax(0, 1fr) auto auto auto auto;
-    }
-    .stage {
-      container-type: size;
-      display: grid;
-      place-items: center;
-    }
-    .view {
-      position: relative;
-      width: min(100cqw, 100cqh);
-      aspect-ratio: 1;
-      background: #333 center / cover;
-      touch-action: none;
-      cursor: crosshair;
-    }
-    #patch {
-      position: absolute;
-      background: #d8d0c0;
-      outline: 2px dashed #fffc;
-      outline-offset: -1px;
+      gap: 12px;
+      padding-bottom: 14px;
     }
     .clock {
-      height: 8px;
-      background: #3a362f;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    .clock i {
-      display: block;
-      height: 100%;
-      background: #e2b33c;
-    }
-    .colours,
-    .sizes {
       display: flex;
-      gap: 6px;
-      justify-content: center;
+      align-items: center;
+      gap: 12px;
     }
-    .colours button {
-      flex: 1;
-      max-width: 48px;
-      aspect-ratio: 1;
+    .num {
+      --fill: var(--sun);
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
-      border: 3px solid #1c1a17;
-      padding: 0;
-    }
-    .sizes button {
-      width: 48px;
-      height: 48px;
-      border-radius: 8px;
-      border: 2px solid #5b554a;
-      background: #2a2722;
-      padding: 0;
       display: grid;
       place-items: center;
+      font:
+        800 42px / 1 'Shantell Sans',
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      rotate: -5deg;
+      flex: none;
+    }
+    .words {
+      flex: 1;
+    }
+    .words b {
+      display: block;
+      font:
+        800 22px / 1 'Shantell Sans',
+        sans-serif;
+    }
+    .run {
+      --fill: var(--white);
+      margin-top: 9px;
+      height: 16px;
+      border-radius: 10px;
+    }
+    .run i {
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      bottom: 3px;
+      width: calc(100% - 6px);
+      background: var(--tomato);
+      border-radius: 8px;
+      transform-origin: left;
+      scale: var(--left, 1) 1;
+    }
+    .hint {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--soft);
+    }
+    .sizes {
+      display: flex;
+      gap: 8px;
+    }
+    .sizes button {
+      --fill: var(--white);
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+    }
+    .sizes button.on {
+      --fill: var(--sun);
     }
     .sizes i {
       display: block;
       border-radius: 50%;
-      background: #f3eee4;
+      background: var(--ink);
     }
-    .colours button.on,
-    .sizes button.on {
-      border-color: #fff;
+    .stage {
+      container-type: size;
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: grid;
+      place-items: center;
+    }
+    .stage .frame {
+      position: relative;
+      width: min(100cqw, 100cqh);
+      rotate: 0.8deg;
+    }
+    .tape.l {
+      left: -18px;
+      top: -6px;
+      rotate: -36deg;
+    }
+    .tape.r {
+      right: -18px;
+      top: -6px;
+      rotate: 38deg;
+    }
+    .view {
+      position: relative;
+      aspect-ratio: 1;
+      background: center / cover;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .colours {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+    .colours button {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+    }
+    .colours svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(1px 2px 0 rgb(0 0 0 / 0.22));
+    }
+    .colours button.on {
+      scale: 1.18;
+    }
+    .colours button.on::after {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      filter: url(#wob);
     }
     #reveal {
-      align-content: start;
+      justify-content: space-between;
+      padding: 6px 0 4px;
       overflow-y: auto;
+    }
+    #reveal h1 span {
+      color: var(--tomato);
+    }
+    #reveal h1 b {
+      font-weight: inherit;
     }
     .pair {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      max-width: 640px;
-      width: 100%;
-      justify-self: center;
+      gap: 16px;
+      padding: 18px 4px 0;
     }
-    .pair figure {
-      margin: 0;
+    .snap {
+      position: relative;
     }
-    .pair canvas,
-    .pair img {
+    .snap .print {
+      padding: 7px 7px 9px;
+    }
+    .snap canvas,
+    .snap img {
       display: block;
       width: 100%;
       aspect-ratio: 1;
-      background: #d8d0c0;
+      background: var(--kraft);
+    }
+    .snap:first-child {
+      rotate: -3deg;
+    }
+    .snap:last-child {
+      rotate: 2.2deg;
+      translate: 0 10px;
+    }
+    .snap .tape {
+      left: 50%;
+      top: -12px;
+      margin-left: -37px;
+      rotate: -4deg;
+    }
+    .snap .note {
+      display: block;
+      margin-top: 12px;
+      text-align: center;
+    }
+    .snap .note small {
+      display: block;
+      font:
+        500 12px / 1.2 'Shantell Sans',
+        sans-serif;
+      color: var(--soft);
+      margin-top: 2px;
     }
     #real {
       opacity: 0;
@@ -117,54 +232,240 @@
     #real.shown {
       opacity: 1;
     }
-    figcaption,
-    .credit {
-      color: #b3aa99;
+    .after {
+      display: grid;
+      gap: 10px;
+      justify-items: start;
+    }
+    .after p {
       font-size: 14px;
-      margin-top: 4px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .after .credit {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--soft);
+    }
+    .sure:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+    .sure p {
+      flex-basis: 100%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #real {
+        transition: none;
+      }
+    }
+    @media (min-width: 600px) {
+      #paint:not([hidden]) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: 1fr auto auto 1fr;
+        gap: 0 30px;
+        padding: 0;
+      }
+      #paint .stage {
+        grid-column: 1;
+        grid-row: 1 / -1;
+        width: min(62vw, 100dvh - 44px, 100vw - 292px);
+        padding: 14px 18px;
+      }
+      .top {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      .box {
+        grid-column: 2;
+        grid-row: 3;
+        margin-top: 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .clock {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .num {
+        width: 104px;
+        height: 104px;
+        font-size: 58px;
+      }
+      .words {
+        width: 100%;
+      }
+      .words b {
+        font-size: 25px;
+      }
+      .colours {
+        display: grid;
+        grid-template-columns: repeat(4, 40px);
+        gap: 12px;
+        padding: 0;
+        justify-content: start;
+      }
+      .colours button {
+        width: 40px;
+        height: 40px;
+      }
+      #reveal {
+        align-items: center;
+        padding: 0;
+      }
+      .pair {
+        grid-template-columns: 220px 220px;
+        gap: 40px;
+      }
+      .snap .print {
+        padding: 11px 11px 14px;
+      }
+      .after {
+        justify-items: center;
+        text-align: center;
+      }
+    }
+    @media (min-width: 600px) and (max-height: 460px) {
+      .box {
+        margin-top: 12px;
+      }
+      .clock {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
+      }
+      .num {
+        width: 64px;
+        height: 64px;
+        font-size: 36px;
+      }
+      .words {
+        width: auto;
+        min-width: 150px;
+      }
+      .words b {
+        font-size: 20px;
+      }
+      .colours {
+        grid-template-columns: repeat(auto-fill, 34px);
+        gap: 8px;
+      }
+      .colours button {
+        width: 34px;
+        height: 34px;
+      }
     }
     </style>
   </head>
   <body>
+    <svg class="defs" aria-hidden="true">
+      <filter id="wob" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+      </filter>
+      <filter
+        id="crayon"
+        filterUnits="userSpaceOnUse"
+        x="-10"
+        y="-10"
+        width="1600"
+        height="200"
+      >
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d" />
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="1.1"
+          numOctaves="2"
+          seed="9"
+          result="g"
+        />
+        <feColorMatrix
+          in="g"
+          type="matrix"
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95"
+          result="m"
+        />
+        <feComposite in="d" in2="m" operator="in" />
+      </filter>
+    </svg>
     <main>
-      <p class="label"><b id="title"></b><span id="by"></span></p>
       <section id="paint" hidden>
-        <div class="stage">
-          <div class="view" id="view"><canvas id="patch"></canvas></div>
+        <div class="top">
+          <div class="clock">
+            <b class="num cut lift"><span id="seconds">20</span></b>
+            <div class="words">
+              <b>seconds left!</b>
+              <div class="run cut"><i id="left"></i></div>
+            </div>
+            <div class="sizes" id="sizes"></div>
+          </div>
+          <p class="hint" id="hint">They start when you touch the painting.</p>
         </div>
-        <div class="clock"><i id="left"></i></div>
-        <p class="line" id="hint">
-          The twenty seconds start when you touch the painting.
-        </p>
-        <div class="colours" id="colours"></div>
-        <div class="sizes" id="sizes"></div>
+        <div class="stage">
+          <div class="frame">
+            <i class="tape l"></i><i class="tape r"></i>
+            <div class="print">
+              <div class="view" id="view">
+                <div class="hole" id="hole"><canvas id="patch"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="box">
+          <div class="colours" id="colours"></div>
+        </div>
       </section>
       <section id="reveal" hidden>
+        <h1>Yours <span>vs.</span> <b id="versus"></b></h1>
         <div class="pair">
-          <figure>
-            <canvas id="mine"></canvas>
-            <figcaption>Your repair</figcaption>
-          </figure>
-          <figure>
-            <img id="real" alt="The real patch">
-            <figcaption>The real patch</figcaption>
-          </figure>
+          <div class="snap">
+            <i class="tape"></i>
+            <div class="print"><canvas id="mine"></canvas></div>
+            <span class="note">yours<small>20 seconds, today</small></span>
+          </div>
+          <div class="snap">
+            <i class="tape"></i>
+            <div class="print"><img id="real" alt=""></div>
+            <span class="note"
+              ><span id="whose"></span><small id="year"></small></span
+            >
+          </div>
         </div>
-        <p class="line" id="saved"></p>
-        <button class="big" id="again" type="button" hidden>
-          Save it again
-        </button>
-        <button class="quiet" id="delete" type="button" hidden>
-          Delete my repair
-        </button>
-        <div id="sure" hidden>
-          <p class="line">
-            Delete it? You don't get a second go at this painting.
-          </p>
-          <button class="quiet" id="yes" type="button">Delete</button>
-          <button class="quiet" id="no" type="button">Keep it</button>
+        <div class="after">
+          <p id="saved"></p>
+          <button class="cut lift hot small" id="again" type="button" hidden>
+            Save it again
+          </button>
+          <button class="cut small" id="delete" type="button" hidden>
+            Delete my repair
+          </button>
+          <div class="sure" id="sure" hidden>
+            <p>Delete it? You don't get a second go at this painting.</p>
+            <button class="cut lift hot small" id="yes" type="button">
+              Delete
+            </button>
+            <button class="cut small" id="no" type="button">Keep it</button>
+          </div>
+          <p class="credit" id="credit"></p>
         </div>
-        <p class="credit" id="credit"></p>
       </section>
     </main>
     <script src="paint.js" type="module"></script>

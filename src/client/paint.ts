@@ -14,10 +14,12 @@ import {
 } from '../shared/repair.ts'
 import {paintRepair, paintStroke, place, prepare, thisPainting} from './draw.ts'
 import {call, fetchState} from './fetch.ts'
+import {blob, crayon, tear} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T
 
+for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 const painting = thisPainting()
 const patch = $<HTMLCanvasElement>('patch')
 // A stroke may start beside the patch and sweep into it, so the whole view takes the brush.
@@ -31,10 +33,12 @@ let stroke: Stroke | undefined
 let startedAt = 0
 let over = false
 
-$('title').textContent = painting.title
-$('by').textContent = `${painting.painter}, ${painting.year}`
+$('versus').textContent = `${painting.known}'s`
+$('whose').textContent = `${painting.known}'s`
+$('year').textContent = painting.year
 $('credit').textContent = painting.credit
 $<HTMLImageElement>('real').src = `art/${painting.id}-patch.jpg`
+$<HTMLImageElement>('real').alt = `The real patch, by ${painting.painter}`
 
 if (state?.repair) reveal(state.repair)
 else startPainting()
@@ -63,14 +67,15 @@ function choices(
 function startPainting(): void {
   $('paint').hidden = false
   view.style.backgroundImage = `url(art/${painting.id}-view.jpg)`
-  place(patch, painting.patchInView)
+  place($('hole'), painting.patchInView)
+  tear($('hole'))
   ctx = prepare(patch)
   choices(
     $('colours'),
     painting.colours.length,
     colour,
     (button, i) => {
-      button.style.background = painting.colours[i] as string
+      button.innerHTML = blob(painting.colours[i] as string, i + 3)
       button.ariaLabel = `Colour ${i + 1}`
     },
     i => {
@@ -82,6 +87,7 @@ function startPainting(): void {
     SIZES.length,
     size,
     (button, i) => {
+      button.classList.add('cut')
       const dot = document.createElement('i')
       dot.style.width = dot.style.height = `${(SIZES[i] as number) * 1.4}px`
       button.append(dot)
@@ -91,6 +97,7 @@ function startPainting(): void {
       size = i
     },
   )
+  for (const cut of $('sizes').children) crayon(cut as HTMLElement)
 
   // A stroke that lifts while still moving is a fling to an Android browser, which then swallows the next tap:
   // the colour the player picks next. A touch it is told to leave alone starts no fling.
@@ -142,7 +149,8 @@ function at(ev: PointerEvent): [number, number] {
 
 function tick(): void {
   const used = (performance.now() - startedAt) / 1000
-  $('left').style.width = `${Math.max(0, 100 - (used / SECONDS) * 100)}%`
+  $('left').style.setProperty('--left', `${Math.max(0, 1 - used / SECONDS)}`)
+  $('seconds').textContent = `${Math.max(0, Math.ceil(SECONDS - used))}`
   if (used < SECONDS) requestAnimationFrame(tick)
   else {
     over = true
