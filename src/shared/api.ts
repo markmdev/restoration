@@ -1,4 +1,4 @@
-import type {T2} from '@devvit/web/shared'
+import type {T2, T3} from '@devvit/web/shared'
 import type {Repair} from './repair.ts'
 
 export type ErrorRsp = {error: string; status: number}
@@ -9,6 +9,40 @@ export type StateRsp = {
   player?: T2
   /** The player's repair of this painting, or 'deleted' once they removed it. */
   repair?: Repair | 'deleted'
+  wall: number
+  yesterday?: Yesterday
+}
+
+export type Yesterday = {
+  post: T3
+  painting: string
+  repairs: number
+  place?: number
+  joint?: boolean
+}
+
+export type Print = {player: T2; name: string; repair: Repair}
+export type WallRsp = {
+  prints: Print[]
+  total: number
+  votes: number
+  next?: number
+  moderator: boolean
+}
+export type PairRsp = {
+  pair?: [Omit<Print, 'name'>, Omit<Print, 'name'>]
+  judged: number
+}
+export type VoteReq = {a: T2; b: T2; winner: T2}
+export type PlacedPrint = Print & {place: number; joint: boolean}
+export type StandingsRsp = {
+  painting: string
+  repairs: number
+  votes: number
+  placed: PlacedPrint[]
+  unjudged: Print[]
+  next?: number
+  yours?: {place?: number; joint?: boolean; level: number; repair: Repair}
 }
 
 export type SaveRepairReq = {strokes: Repair}
@@ -22,9 +56,14 @@ export const Endpoint = {
   SaveRepair: 'api/repair',
   DeleteRepair: 'api/repair/delete',
   ReportRepair: 'api/repair/report',
+  Wall: 'api/wall',
+  Pair: 'api/pair',
+  Vote: 'api/vote',
+  Standings: 'api/standings',
   OnAppInstall: 'internal/on/app/install',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnPostDelete: 'internal/on/post/delete',
+  OnDailyPost: 'internal/cron/daily-post',
 } as const
 
 export const EndpointMethod = {
@@ -32,7 +71,12 @@ export const EndpointMethod = {
   [Endpoint.SaveRepair]: 'POST',
   [Endpoint.DeleteRepair]: 'POST',
   [Endpoint.ReportRepair]: 'POST',
+  [Endpoint.Wall]: 'GET',
+  [Endpoint.Pair]: 'GET',
+  [Endpoint.Vote]: 'POST',
+  [Endpoint.Standings]: 'GET',
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnPostDelete]: 'POST',
+  [Endpoint.OnDailyPost]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}
