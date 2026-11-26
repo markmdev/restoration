@@ -329,6 +329,37 @@
         text-align: center;
       }
     }
+    @media (min-width: 600px) and (max-height: 460px) {
+      .box {
+        margin-top: 12px;
+      }
+      .clock {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
+      }
+      .num {
+        width: 64px;
+        height: 64px;
+        font-size: 36px;
+      }
+      .words {
+        width: auto;
+        min-width: 150px;
+      }
+      .words b {
+        font-size: 20px;
+      }
+      .colours {
+        grid-template-columns: repeat(auto-fill, 34px);
+        gap: 8px;
+      }
+      .colours button {
+        width: 34px;
+        height: 34px;
+      }
+    }
     </style>
   </head>
   <body>
