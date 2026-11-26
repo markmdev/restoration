@@ -129,6 +129,7 @@ async function route(
       rsp = await routeMenuNewPost()
       break
     case Endpoint.OnAppInstall:
+    case Endpoint.OnDailyPost:
       await submitPost()
       rsp = {}
       break
@@ -180,6 +181,7 @@ async function yesterdayOf(
   const previous = previousPost()
   if (!previous) return
   const repairs = await dbRepairs(previous.post)
+  if (repairs.size === 0) return
   const {order} = standings([...repairs.keys()], await dbVotes(previous.post))
   const mine = player && order.find(placed => placed.player === player)
   return {

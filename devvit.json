@@ -30,6 +30,14 @@
     "onAppInstall": "/internal/on/app/install",
     "onPostDelete": "/internal/on/post/delete"
   },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/cron/daily-post",
+        "cron": "0 13 * * *"
+      }
+    }
+  },
   "scripts": {
     "dev": "npm run watch"
   },
