@@ -151,11 +151,14 @@ function thisPost(): {t3: T3; painting: Painting} {
   return {t3: context.postId, painting}
 }
 
+async function isClosed(t3: T3): Promise<boolean> {
+  const newest = await dbLastPost()
+  return newest !== undefined && newest.post !== t3
+}
+
 async function openPost(): Promise<{t3: T3; painting: Painting}> {
   const here = thisPost()
-  const newest = await dbLastPost()
-  if (newest && newest.post !== here.t3)
-    throw new Refused(403, 'this painting is closed')
+  if (await isClosed(here.t3)) throw new Refused(403, 'this painting is closed')
   return here
 }
 
@@ -313,8 +316,10 @@ async function routeVote(req: VoteReq): Promise<OkRsp> {
 }
 
 async function routeStandings(from: number): Promise<StandingsRsp> {
-  thisPost()
-  const previous = previousPost()
+  const here = thisPost()
+  const previous = (await isClosed(here.t3))
+    ? {post: here.t3, painting: here.painting.id}
+    : previousPost()
   if (!previous) throw new Refused(404, 'no wall yesterday')
   const t3 = previous.post
   const player = context.userId

@@ -2,7 +2,7 @@ import {navigateToPost, requestExpandedMode} from '@devvit/web/client'
 import type {Closed, StateRsp, Yesterday} from '../shared/api.ts'
 import {paintRepair, place, thisPainting} from './draw.ts'
 import {fetchState} from './fetch.ts'
-import {count, placeWords} from './prints.ts'
+import {count, dayOf, placeWords} from './prints.ts'
 import {crayon, tear} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
@@ -37,8 +37,11 @@ $('open').addEventListener('click', ev => {
       opens === 'wall' ? {title: "Today's wall"} : undefined,
     )
 })
+let finalWall: string | undefined
 $('judge').addEventListener('click', ev =>
-  requestExpandedMode(ev, 'judge', {title: 'Which is closer?'}),
+  finalWall
+    ? requestExpandedMode(ev, 'yesterday', {title: finalWall})
+    : requestExpandedMode(ev, 'judge', {title: 'Which is closer?'}),
 )
 $('yday').addEventListener('click', ev =>
   requestExpandedMode(ev, 'yesterday', {title: "Yesterday's wall"}),
@@ -51,32 +54,29 @@ function yesterdayWords(yesterday: Yesterday): string {
 }
 
 function closedWords(closed: Closed, repair: StateRsp['repair']): string {
-  if (!repair)
-    return closed.repairs
-      ? `${count(closed.repairs, 'person', 'people')} repaired it. It's closed now.`
-      : "Nobody repaired it. It's closed now."
-  if (repair === 'deleted') return 'You deleted your repair.'
-  if (closed.place === undefined)
-    return 'Nobody judged yours, so it finished with no place.'
-  const place = placeWords(closed.place, closed.joint ?? false)
-  return `Yours finished ${place} of ${closed.repairs.toLocaleString('en-US')}.`
+  if (repair === 'deleted') return 'All done. You deleted your repair.'
+  if (repair && closed.place === undefined)
+    return 'All done. Nobody judged yours, so it has no place.'
+  if (repair && closed.place !== undefined)
+    return `All done. You came ${placeWords(closed.place, closed.joint ?? false)} of ${closed.repairs.toLocaleString('en-US')}!`
+  if (closed.repairs === 0) return 'All done. Nobody repaired this one.'
+  return `All done. ${count(closed.repairs, 'person', 'people')} repaired it.`
 }
 
 function showClosed(closed: Closed, repair: StateRsp['repair']): void {
+  const day = dayOf(closed.posted)
   today = closed.today
-  const day = new Date(closed.posted).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+  finalWall = `${day}'s wall`
   $('chip').hidden = false
   $('chip').textContent = `${day}'s painting`
   $('yday').hidden = true
-  $('judge').hidden = true
   $('gone').hidden = true
-  $('line').textContent = closedWords(closed, repair)
-  $('open-words').textContent = "Today's painting →"
   $('go').classList.add('played')
+  $('line').textContent = closedWords(closed, repair)
+  $('open').hidden = !today
+  $('open-words').textContent = "Today's painting →"
+  $('judge').textContent = 'See its wall'
+  $('judge').hidden = false
   if (!Array.isArray(repair)) return
   $<HTMLCanvasElement>('mine').hidden = false
   paintRepair($<HTMLCanvasElement>('mine'), repair, painting.colours)

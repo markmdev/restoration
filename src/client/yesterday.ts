@@ -1,8 +1,8 @@
 import {context} from '@devvit/web/client'
 import {Endpoint, type StandingsRsp} from '../shared/api.ts'
 import {findPainting} from '../shared/paintings.ts'
-import {call} from './fetch.ts'
-import {count, overflows, pin, placeWords} from './prints.ts'
+import {call, fetchState} from './fetch.ts'
+import {count, dayOf, overflows, pin, placeWords} from './prints.ts'
 import {crayon} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
@@ -10,6 +10,10 @@ const $ = <T extends HTMLElement>(id: string): T =>
 
 let shown = 0
 let colours: readonly string[] = []
+const closed = (await fetchState())?.closed
+const title = closed ? `${dayOf(closed.posted)}'s wall` : "Yesterday's wall"
+const heading = document.querySelector('h1') as HTMLElement
+heading.textContent = title
 
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 
@@ -45,8 +49,7 @@ async function load(from: number): Promise<void> {
   const page = await call<StandingsRsp>(`${Endpoint.Standings}?from=${from}`)
   if (!page) {
     $('tally').hidden = false
-    $('tally').textContent =
-      "Yesterday's wall didn't load. Close it and try again."
+    $('tally').textContent = `${title} didn't load. Close it and try again.`
     return
   }
   const rest = $('rest')

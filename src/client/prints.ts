@@ -26,6 +26,14 @@ export function placeWords(place: number, joint: boolean): string {
   return `${joint ? 'joint ' : ''}${ordinal(place)}`
 }
 
+export function dayOf(posted: number): string {
+  return new Date(posted).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
 export function count(n: number, one: string, many: string): string {
   return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }

@@ -319,7 +319,7 @@ test("tomorrow's post places yesterday's repairs by the votes they won", async (
   )
 })
 
-test("once the next post is made, the one before takes no new repairs or votes, and its card has each player's final place", async () => {
+test("once the next post is made, the one before takes no new repairs or votes, and its card and wall have each player's final place", async () => {
   for (const player of [PAINTER, OTHER, MOD])
     assert.equal(
       await post(Endpoint.SaveRepair, player, {strokes: REPAIR}),
@@ -359,6 +359,18 @@ test("once the next post is made, the one before takes no new repairs or votes, 
     today,
     repairs: 3,
   })
+  const final = await get<StandingsRsp>(Endpoint.Standings, OTHER)
+  assert.deepEqual(
+    final.placed.map(({player, place}) => [player, place]),
+    [
+      [OTHER, 1],
+      [PAINTER, 2],
+    ],
+  )
+  assert.deepEqual(
+    final.unjudged.map(print => print.player),
+    [MOD],
+  )
   assert.equal((await state(OTHER, {post: 't3_today'})).closed, undefined)
   assert.equal(
     await post(
