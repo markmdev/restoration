@@ -388,3 +388,59 @@ test("once the next post is made, the one before takes no new repairs or votes, 
     200,
   )
 })
+
+test("yesterday's repairs can still be reported, removed and deleted from today's post, and no other post's", async () => {
+  const yesterday = {post: 't3_yesterday'}
+  for (const player of [PAINTER, OTHER])
+    assert.equal(
+      await post(Endpoint.SaveRepair, player, {strokes: REPAIR}, yesterday),
+      200,
+    )
+  const today = {previous: 't3_yesterday'}
+  const there = {post: 't3_yesterday'}
+  assert.equal(
+    await post(Endpoint.ReportRepair, MOD, {player: PAINTER, ...there}, today),
+    200,
+  )
+  assert.equal(hashes.get('reports:t3_yesterday')?.size, 1)
+  assert.equal(
+    await post(
+      Endpoint.DeleteRepair,
+      OTHER,
+      {player: PAINTER, ...there},
+      today,
+    ),
+    403,
+  )
+  assert.equal(
+    await post(Endpoint.DeleteRepair, OTHER, {player: OTHER, ...there}, today),
+    200,
+  )
+  assert.equal(
+    await post(Endpoint.DeleteRepair, MOD, {player: PAINTER, ...there}, today),
+    200,
+  )
+  assert.equal((await state(PAINTER, yesterday)).repair, 'deleted')
+  assert.equal(
+    await post(
+      Endpoint.ReportRepair,
+      MOD,
+      {player: PAINTER, post: 't3_elsewhere'},
+      today,
+    ),
+    403,
+  )
+})
+
+test("when today's post is deleted, older posts stay closed and their cards lose the way to it", async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.OnDailyPost, undefined, {}), 200)
+  assert.equal(
+    await post(Endpoint.OnPostDelete, undefined, {postId: 't3_today'}),
+    200,
+  )
+  const closed = (await state(PAINTER)).closed
+  assert.equal(closed?.today, undefined)
+  assert.equal(closed?.repairs, 1)
+  assert.equal(await post(Endpoint.SaveRepair, OTHER, {strokes: REPAIR}), 403)
+})

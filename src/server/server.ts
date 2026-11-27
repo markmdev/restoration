@@ -202,7 +202,7 @@ async function closedOf(
   const post = await reddit.getPostById(t3)
   return {
     posted: post.createdAt.getTime(),
-    today: newest.post,
+    ...(!newest.gone && {today: newest.post}),
     repairs: repairs.size,
     ...(mine && {place: mine.place, joint: mine.joint}),
   }
@@ -343,6 +343,8 @@ async function routeStandings(from: number): Promise<StandingsRsp> {
   const mine = player && order.find(placed => placed.player === player)
   const myRepair = player && repairs.get(player)
   return {
+    post: t3,
+    moderator: await isModerator(),
     painting: previous.painting,
     repairs: repairs.size,
     votes: votes.filter(vote => repairs.has(vote.a) && repairs.has(vote.b))
@@ -377,8 +379,15 @@ async function routeSaveRepair(req: SaveRepairReq): Promise<OkRsp> {
   return {ok: true}
 }
 
+function repairPost(req: RepairReq): T3 {
+  const here = thisPost().t3
+  if (!req.post || req.post === here) return here
+  if (req.post === previousPost()?.post) return req.post
+  throw new Refused(403, "not a repair on this post or yesterday's")
+}
+
 async function routeDeleteRepair(req: RepairReq): Promise<OkRsp> {
-  const {t3} = thisPost()
+  const t3 = repairPost(req)
   const player = thisPlayer()
   if (req.player !== player && !(await isModerator()))
     throw new Refused(403, 'not your repair')
@@ -389,7 +398,7 @@ async function routeDeleteRepair(req: RepairReq): Promise<OkRsp> {
 }
 
 async function routeReportRepair(req: RepairReq): Promise<OkRsp> {
-  const {t3} = thisPost()
+  const t3 = repairPost(req)
   const reporter = thisPlayer()
   const repair = await dbGetRepair(t3, req.player)
   if (!repair || repair === 'deleted') throw new Refused(404, 'no such repair')
@@ -413,7 +422,9 @@ async function routeMenuNewPost(): Promise<UiResponse> {
 async function submitPost(): Promise<{url: string}> {
   const number = await dbNextPostNumber()
   const painting = paintings[number % paintings.length] as Painting
-  const previous = await dbLastPost()
+  const newest = await dbLastPost()
+  const previous = newest &&
+    !newest.gone && {post: newest.post, painting: newest.painting}
   const post = await reddit.submitCustomPost({
     title: `Restoration: ${painting.title}, ${painting.painter}, ${painting.year}`,
     postData: {painting: painting.id, ...(previous && {previous})},
@@ -425,7 +436,10 @@ async function submitPost(): Promise<{url: string}> {
 async function routePostDelete(
   req: OnPostDeleteRequest,
 ): Promise<TriggerResponse> {
-  await dbDeletePost(req.postId as T3)
+  const t3 = req.postId as T3
+  await dbDeletePost(t3)
+  const newest = await dbLastPost()
+  if (newest?.post === t3) await dbSetLastPost({...newest, gone: true})
   return {}
 }
 

@@ -14,7 +14,7 @@ const votesKey = (t3: T3): string => `votes:${t3}`
 const LAST_POST = 'lastPost'
 
 export type Painter = {name: string; at: number}
-export type PostRef = {post: T3; painting: string}
+export type PostRef = {post: T3; painting: string; gone?: true}
 
 export async function dbGetRepair(
   t3: T3,
