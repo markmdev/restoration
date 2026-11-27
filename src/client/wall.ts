@@ -1,14 +1,8 @@
 import {requestExpandedMode} from '@devvit/web/client'
-import {
-  Endpoint,
-  type OkRsp,
-  type Print,
-  type RepairReq,
-  type WallRsp,
-} from '../shared/api.ts'
-import type {Repair} from '../shared/repair.ts'
-import {paintRepair, thisPainting} from './draw.ts'
+import {Endpoint, type WallRsp} from '../shared/api.ts'
+import {thisPainting} from './draw.ts'
 import {call, fetchState} from './fetch.ts'
+import {oneRepair} from './one.ts'
 import {count, overflows, pin} from './prints.ts'
 import {crayon} from './studio.ts'
 
@@ -21,7 +15,6 @@ const player = state?.player
 const painted = Array.isArray(state?.repair)
 let moderator = false
 let shown = 0
-let opened: Print | undefined
 let scrolls = false
 
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
@@ -100,66 +93,19 @@ function dress(page: WallRsp): boolean {
   return false
 }
 
-function openOne(print: Print): void {
-  opened = print
-  $('wall').hidden = true
-  $('one').hidden = false
-  document.body.classList.remove('long')
-  scrollTo(0, 0)
-  paintRepair($('big'), print.repair as Repair, painting.colours)
-  $('by').textContent = `u/${print.name}'s repair`
-  $('report').hidden = !player
-  $('keep').hidden = !player
-  $('remove').hidden = !moderator
-  $('ask-row').hidden = !player && !moderator
-  const reported =
-    print.reports === 1
-      ? ' Reported once.'
-      : print.reports
-        ? ` Reported ${print.reports.toLocaleString('en-US')} times.`
-        : ''
-  $('ask-words').textContent = player
-    ? `Report this repair to the subreddit's moderators?${moderator ? reported : ''}`
-    : 'Log in to Reddit to report a repair.'
-}
-
-function closeOne(): void {
-  opened = undefined
-  $('one').hidden = true
-  $('wall').hidden = false
-  document.body.classList.toggle('long', scrolls)
-}
-
-$('back').addEventListener('click', closeOne)
-$('keep').addEventListener('click', closeOne)
-$('report').addEventListener('click', async () => {
-  const reported = opened
-  if (!reported) return
-  const req: RepairReq = {player: reported.player}
-  const done = await call<OkRsp>(Endpoint.ReportRepair, req)
-  if (opened !== reported) return
-  $('ask-words').textContent = done
-    ? "Reported. The subreddit's moderators will look at it."
-    : "The report didn't go through. Try again."
-  if (done) {
-    $('report').hidden = true
-    $('keep').hidden = true
-  }
+const openOne = oneRepair({
+  colours: painting.colours,
+  player,
+  moderator: () => moderator,
+  wall: $('wall'),
+  back: () => document.body.classList.toggle('long', scrolls),
+  removed: async () => {
+    $('board').replaceChildren()
+    shown = 0
+    await load(0)
+  },
 })
-$('remove').addEventListener('click', async () => {
-  const removed = opened
-  if (!removed) return
-  const req: RepairReq = {player: removed.player}
-  if (!(await call<OkRsp>(Endpoint.DeleteRepair, req))) {
-    if (opened === removed)
-      $('ask-words').textContent = "It wasn't removed. Try again."
-    return
-  }
-  $('board').replaceChildren()
-  shown = 0
-  closeOne()
-  await load(0)
-})
+
 $('judge').addEventListener('click', ev =>
   requestExpandedMode(ev, 'judge', {title: 'Which is closer?'}),
 )

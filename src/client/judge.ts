@@ -15,6 +15,7 @@ const $ = <T extends HTMLElement>(id: string): T =>
 
 const painting = thisPainting()
 const state = await fetchState()
+const CLOSED = 'This wall is closed, so it takes no new votes.'
 let pair: PairRsp['pair']
 let judged = 0
 let shown = 0
@@ -49,7 +50,11 @@ async function next(skip?: string): Promise<void> {
     skip ? `${Endpoint.Pair}?skip=${encodeURIComponent(skip)}` : Endpoint.Pair,
   )
   if (!got) {
-    finish("The next pair didn't load. Close this and try again.")
+    finish(
+      (await fetchState())?.closed
+        ? CLOSED
+        : "The next pair didn't load. Close this and try again.",
+    )
     return
   }
   judged = got.judged
@@ -94,6 +99,10 @@ async function vote(chosen: HTMLElement, winner: string): Promise<void> {
   pick.textContent = 'Closer!'
   const counted = await call<OkRsp>(Endpoint.Vote, req)
   if (pair !== voted) return
+  if (!counted && (await fetchState())?.closed) {
+    finish(CLOSED)
+    return
+  }
   if (!counted) {
     chosen.classList.remove('chosen')
     pick.textContent = 'This one'

@@ -11,6 +11,15 @@ export type StateRsp = {
   repair?: Repair | 'deleted'
   wall: number
   yesterday?: Yesterday
+  closed?: Closed
+}
+
+export type Closed = {
+  posted: number
+  today?: T3
+  repairs: number
+  place?: number
+  joint?: boolean
 }
 
 export type Yesterday = {
@@ -36,6 +45,8 @@ export type PairRsp = {
 export type VoteReq = {a: T2; b: T2; winner: T2}
 export type PlacedPrint = Print & {place: number; joint: boolean}
 export type StandingsRsp = {
+  post: T3
+  moderator: boolean
   painting: string
   repairs: number
   votes: number
@@ -47,7 +58,7 @@ export type StandingsRsp = {
 
 export type SaveRepairReq = {strokes: Repair}
 /** Names a repair on this post by the player who painted it. */
-export type RepairReq = {player: T2}
+export type RepairReq = {player: T2; post?: T3}
 export type OkRsp = {ok: true}
 
 export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint]

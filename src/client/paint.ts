@@ -185,6 +185,9 @@ async function save(): Promise<void> {
   $('saved').textContent = 'Saving…'
   const req: SaveRepairReq = {strokes: repair}
   if (await call<OkRsp>(Endpoint.SaveRepair, req)) await saved()
+  else if ((await fetchState())?.closed)
+    $('saved').textContent =
+      "This painting's day is over, so it takes no new repairs. Today's painting is up in the feed."
   else {
     $('saved').textContent = "Your repair didn't save."
     $('again').hidden = false

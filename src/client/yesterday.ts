@@ -1,8 +1,9 @@
 import {context} from '@devvit/web/client'
-import {Endpoint, type StandingsRsp} from '../shared/api.ts'
+import {Endpoint, type Print, type StandingsRsp} from '../shared/api.ts'
 import {findPainting} from '../shared/paintings.ts'
-import {call} from './fetch.ts'
-import {count, overflows, pin, placeWords} from './prints.ts'
+import {call, fetchState} from './fetch.ts'
+import {oneRepair} from './one.ts'
+import {count, dayOf, overflows, pin, placeWords} from './prints.ts'
 import {crayon} from './studio.ts'
 
 const $ = <T extends HTMLElement>(id: string): T =>
@@ -10,6 +11,13 @@ const $ = <T extends HTMLElement>(id: string): T =>
 
 let shown = 0
 let colours: readonly string[] = []
+let scrolls = false
+let post: StandingsRsp['post'] | undefined
+let open: ((print: Print) => void) | undefined
+const closed = (await fetchState())?.closed
+const title = closed ? `${dayOf(closed.posted)}'s wall` : "Yesterday's wall"
+const heading = document.querySelector('h1') as HTMLElement
+heading.textContent = title
 
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 
@@ -45,15 +53,28 @@ async function load(from: number): Promise<void> {
   const page = await call<StandingsRsp>(`${Endpoint.Standings}?from=${from}`)
   if (!page) {
     $('tally').hidden = false
-    $('tally').textContent =
-      "Yesterday's wall didn't load. Close it and try again."
+    $('tally').textContent = `${title} didn't load. Close it and try again.`
     return
   }
+  if (post && page.post !== post) {
+    location.reload()
+    return
+  }
+  post = page.post
   const rest = $('rest')
   rest.querySelector('.more')?.remove()
   if (from === 0) {
     const painting = findPainting(page.painting)
     colours = painting?.colours ?? []
+    open = oneRepair({
+      colours,
+      player: context.userId,
+      moderator: () => page.moderator,
+      post: page.post,
+      wall: $('order'),
+      back: () => document.body.classList.toggle('long', scrolls),
+      removed: async () => location.reload(),
+    })
     $('count').textContent =
       `${count(page.repairs, 'repair', 'repairs')} · ${count(page.votes, 'vote', 'votes')}`
     if (painting) {
@@ -67,7 +88,9 @@ async function load(from: number): Promise<void> {
     const el = pin(placed, colours, shown, {
       mine: placed.player === context.userId,
       place: {place: placed.place, joint: placed.joint},
+      tag: 'button',
     })
+    el.addEventListener('click', () => open?.(placed))
     if (shown < 3) $('podium').append(el)
     else rest.append(el)
     shown++
@@ -80,10 +103,14 @@ async function load(from: number): Promise<void> {
     heading.append('Not judged yet', small)
     rest.append(heading)
   }
-  for (const print of page.unjudged)
-    rest.append(
-      pin(print, colours, shown++, {mine: print.player === context.userId}),
-    )
+  for (const print of page.unjudged) {
+    const el = pin(print, colours, shown++, {
+      mine: print.player === context.userId,
+      tag: 'button',
+    })
+    el.addEventListener('click', () => open?.(print))
+    rest.append(el)
+  }
   if (page.next !== undefined) {
     const more = document.createElement('div')
     more.className = 'more'
@@ -102,8 +129,12 @@ async function load(from: number): Promise<void> {
     crayon(button)
   }
   if (!rest.children.length) rest.hidden = true
-  if (page.next !== undefined || overflows($('order')) || overflows(rest))
-    document.body.classList.add('long')
+  scrolls =
+    scrolls ||
+    page.next !== undefined ||
+    overflows($('order')) ||
+    overflows(rest)
+  document.body.classList.toggle('long', scrolls)
 }
 
 await load(0)

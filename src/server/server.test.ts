@@ -30,6 +30,9 @@ const REPAIR: Repair = [
 let server: Server
 let serverURL: string
 const moderators = reddit.getModerators.bind(reddit)
+const submit = reddit.submitCustomPost.bind(reddit)
+const postById = reddit.getPostById.bind(reddit)
+const POSTED = new Date('2026-11-27T13:00:04Z')
 let realRedis: () => void
 
 before(async () => {
@@ -37,6 +40,13 @@ before(async () => {
   reddit.getModerators = ((opts: {username?: string}) => ({
     all: async () => (opts.username === NAMES[MOD] ? [{}] : []),
   })) as unknown as typeof reddit.getModerators
+  reddit.submitCustomPost = (async () => ({
+    id: 't3_today',
+    url: 'https://www.reddit.com/r/restoration_dev/comments/today/',
+  })) as unknown as typeof reddit.submitCustomPost
+  reddit.getPostById = (async () => ({
+    createdAt: POSTED,
+  })) as unknown as typeof reddit.getPostById
 
   server = createServer(async (req, rsp) => {
     const userId = req.headers['x-player'] as string | undefined
@@ -67,6 +77,8 @@ before(async () => {
 after(async () => {
   realRedis()
   reddit.getModerators = moderators
+  reddit.submitCustomPost = submit
+  reddit.getPostById = postById
   if (!server.listening) return
   await new Promise<void>((resolve, reject) => {
     server.close(err => (err ? reject(err) : resolve()))
@@ -305,4 +317,137 @@ test("tomorrow's post places yesterday's repairs by the votes they won", async (
     standings.placed.map(print => print.name),
     ['other', 'painter'],
   )
+})
+
+test("once the next post is made, the one before takes no new repairs or votes, and its card and wall have each player's final place", async () => {
+  for (const player of [PAINTER, OTHER, MOD])
+    assert.equal(
+      await post(Endpoint.SaveRepair, player, {strokes: REPAIR}),
+      200,
+    )
+  assert.equal(
+    await post(Endpoint.Vote, MOD, {a: PAINTER, b: OTHER, winner: OTHER}),
+    200,
+  )
+  assert.equal((await state(OTHER)).closed, undefined)
+
+  assert.equal(await post(Endpoint.OnDailyPost, undefined, {}), 200)
+
+  const late = 't2_late'
+  assert.equal(await post(Endpoint.SaveRepair, late, {strokes: REPAIR}), 403)
+  assert.equal(
+    await post(Endpoint.Vote, late, {a: PAINTER, b: MOD, winner: MOD}),
+    403,
+  )
+  const pair = await fetch(`${serverURL}/${Endpoint.Pair}`, {
+    headers: headers(late, {}),
+  })
+  assert.equal(pair.status, 403)
+  assert.equal(hashes.get('votes:t3_post')?.size, 1)
+  assert.equal(hashes.get('repairs:t3_post')?.has(late), false)
+
+  const today = 't3_today'
+  assert.deepEqual((await state(OTHER)).closed, {
+    posted: POSTED.getTime(),
+    today,
+    repairs: 3,
+    place: 1,
+    joint: false,
+  })
+  assert.deepEqual((await state(MOD)).closed, {
+    posted: POSTED.getTime(),
+    today,
+    repairs: 3,
+  })
+  const final = await get<StandingsRsp>(Endpoint.Standings, OTHER)
+  assert.deepEqual(
+    final.placed.map(({player, place}) => [player, place]),
+    [
+      [OTHER, 1],
+      [PAINTER, 2],
+    ],
+  )
+  assert.deepEqual(
+    final.unjudged.map(print => print.player),
+    [MOD],
+  )
+  assert.equal((await state(OTHER, {post: 't3_today'})).closed, undefined)
+  assert.equal(
+    await post(
+      Endpoint.SaveRepair,
+      late,
+      {strokes: REPAIR},
+      {post: 't3_today'},
+    ),
+    200,
+  )
+
+  assert.equal(await post(Endpoint.ReportRepair, late, {player: PAINTER}), 200)
+  const reported = (await get<StandingsRsp>(Endpoint.Standings, MOD)).placed
+  assert.equal(reported.find(print => print.player === PAINTER)?.reports, 1)
+  const unseen = (await get<StandingsRsp>(Endpoint.Standings, OTHER)).placed
+  assert.equal(
+    unseen.find(print => print.player === PAINTER)?.reports,
+    undefined,
+  )
+  assert.equal(
+    await post(Endpoint.DeleteRepair, PAINTER, {player: PAINTER}),
+    200,
+  )
+})
+
+test("yesterday's repairs can still be reported, removed and deleted from today's post, and no other post's", async () => {
+  const yesterday = {post: 't3_yesterday'}
+  for (const player of [PAINTER, OTHER])
+    assert.equal(
+      await post(Endpoint.SaveRepair, player, {strokes: REPAIR}, yesterday),
+      200,
+    )
+  const today = {previous: 't3_yesterday'}
+  const there = {post: 't3_yesterday'}
+  assert.equal(
+    await post(Endpoint.ReportRepair, MOD, {player: PAINTER, ...there}, today),
+    200,
+  )
+  assert.equal(hashes.get('reports:t3_yesterday')?.size, 1)
+  assert.equal(
+    await post(
+      Endpoint.DeleteRepair,
+      OTHER,
+      {player: PAINTER, ...there},
+      today,
+    ),
+    403,
+  )
+  assert.equal(
+    await post(Endpoint.DeleteRepair, OTHER, {player: OTHER, ...there}, today),
+    200,
+  )
+  assert.equal(
+    await post(Endpoint.DeleteRepair, MOD, {player: PAINTER, ...there}, today),
+    200,
+  )
+  assert.equal((await state(PAINTER, yesterday)).repair, 'deleted')
+  assert.equal(
+    await post(
+      Endpoint.ReportRepair,
+      MOD,
+      {player: PAINTER, post: 't3_elsewhere'},
+      today,
+    ),
+    403,
+  )
+})
+
+test("when today's post is deleted, older posts stay closed and their cards lose the way to it", async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.OnDailyPost, undefined, {}), 200)
+  assert.equal(
+    await post(Endpoint.OnPostDelete, undefined, {postId: 't3_today'}),
+    200,
+  )
+  const closed = (await state(PAINTER)).closed
+  assert.equal(closed?.today, undefined)
+  assert.equal(closed?.repairs, 1)
+  assert.equal(await post(Endpoint.SaveRepair, OTHER, {strokes: REPAIR}), 403)
 })

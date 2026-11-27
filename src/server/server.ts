@@ -10,6 +10,7 @@ import type {
   UiResponse,
 } from '@devvit/web/shared'
 import {
+  type Closed,
   Endpoint,
   EndpointMethod,
   type ErrorRsp,
@@ -150,6 +151,17 @@ function thisPost(): {t3: T3; painting: Painting} {
   return {t3: context.postId, painting}
 }
 
+async function isClosed(t3: T3): Promise<boolean> {
+  const newest = await dbLastPost()
+  return newest !== undefined && newest.post !== t3
+}
+
+async function openPost(): Promise<{t3: T3; painting: Painting}> {
+  const here = thisPost()
+  if (await isClosed(here.t3)) throw new Refused(403, 'this painting is closed')
+  return here
+}
+
 function thisPlayer(): T2 {
   if (!context.userId) throw new Refused(401, 'log in first')
   return context.userId
@@ -168,11 +180,31 @@ async function routeState(): Promise<StateRsp> {
   const repair = player && (await dbGetRepair(t3, player))
   const wall = (await dbRepairs(t3)).size
   const yesterday = await yesterdayOf(player)
+  const closed = await closedOf(t3, player)
   return {
     ...(player && {player}),
     ...(repair && {repair}),
     wall,
     ...(yesterday && {yesterday}),
+    ...(closed && {closed}),
+  }
+}
+
+async function closedOf(
+  t3: T3,
+  player: T2 | undefined,
+): Promise<Closed | undefined> {
+  const newest = await dbLastPost()
+  if (!newest || newest.post === t3) return
+  const repairs = await dbRepairs(t3)
+  const {order} = standings([...repairs.keys()], await dbVotes(t3))
+  const mine = player && order.find(placed => placed.player === player)
+  const post = await reddit.getPostById(t3)
+  return {
+    posted: post.createdAt.getTime(),
+    ...(!newest.gone && {today: newest.post}),
+    repairs: repairs.size,
+    ...(mine && {place: mine.place, joint: mine.joint}),
   }
 }
 
@@ -250,7 +282,7 @@ async function routeWall(from: number): Promise<WallRsp> {
 }
 
 async function routePair(skip: string | undefined): Promise<PairRsp> {
-  const {t3} = thisPost()
+  const {t3} = await openPost()
   const voter = thisPlayer()
   const repairs = await dbRepairs(t3)
   const votes = await dbVotes(t3)
@@ -268,7 +300,7 @@ async function routePair(skip: string | undefined): Promise<PairRsp> {
 }
 
 async function routeVote(req: VoteReq): Promise<OkRsp> {
-  const {t3} = thisPost()
+  const {t3} = await openPost()
   const voter = thisPlayer()
   const repairs = await dbRepairs(t3)
   const {a, b, winner} = req
@@ -284,8 +316,10 @@ async function routeVote(req: VoteReq): Promise<OkRsp> {
 }
 
 async function routeStandings(from: number): Promise<StandingsRsp> {
-  thisPost()
-  const previous = previousPost()
+  const here = thisPost()
+  const previous = (await isClosed(here.t3))
+    ? {post: here.t3, painting: here.painting.id}
+    : previousPost()
   if (!previous) throw new Refused(404, 'no wall yesterday')
   const t3 = previous.post
   const player = context.userId
@@ -301,14 +335,23 @@ async function routeStandings(from: number): Promise<StandingsRsp> {
   const shown = placedPage.length + unjudgedPage.length
   const next =
     from + shown < order.length + unjudged.length ? from + shown : undefined
-  const named = await prints(
-    t3,
-    [...placedPage.map(placed => placed.player), ...unjudgedPage],
-    repairs,
-  )
+  const moderator = await isModerator()
+  const reports = moderator ? await dbReports(t3) : new Map<T2, number>()
+  const named = (
+    await prints(
+      t3,
+      [...placedPage.map(placed => placed.player), ...unjudgedPage],
+      repairs,
+    )
+  ).map(print => {
+    const times = reports.get(print.player)
+    return times ? {...print, reports: times} : print
+  })
   const mine = player && order.find(placed => placed.player === player)
   const myRepair = player && repairs.get(player)
   return {
+    post: t3,
+    moderator,
     painting: previous.painting,
     repairs: repairs.size,
     votes: votes.filter(vote => repairs.has(vote.a) && repairs.has(vote.b))
@@ -333,7 +376,7 @@ async function routeStandings(from: number): Promise<StandingsRsp> {
 }
 
 async function routeSaveRepair(req: SaveRepairReq): Promise<OkRsp> {
-  const {t3, painting} = thisPost()
+  const {t3, painting} = await openPost()
   const player = thisPlayer()
   const repair = readRepair(req.strokes, painting.colours.length)
   if (!repair) throw new Refused(400, 'not a repair')
@@ -343,8 +386,15 @@ async function routeSaveRepair(req: SaveRepairReq): Promise<OkRsp> {
   return {ok: true}
 }
 
+function repairPost(req: RepairReq): T3 {
+  const here = thisPost().t3
+  if (!req.post || req.post === here) return here
+  if (req.post === previousPost()?.post) return req.post
+  throw new Refused(403, "not a repair on this post or yesterday's")
+}
+
 async function routeDeleteRepair(req: RepairReq): Promise<OkRsp> {
-  const {t3} = thisPost()
+  const t3 = repairPost(req)
   const player = thisPlayer()
   if (req.player !== player && !(await isModerator()))
     throw new Refused(403, 'not your repair')
@@ -355,7 +405,7 @@ async function routeDeleteRepair(req: RepairReq): Promise<OkRsp> {
 }
 
 async function routeReportRepair(req: RepairReq): Promise<OkRsp> {
-  const {t3} = thisPost()
+  const t3 = repairPost(req)
   const reporter = thisPlayer()
   const repair = await dbGetRepair(t3, req.player)
   if (!repair || repair === 'deleted') throw new Refused(404, 'no such repair')
@@ -379,7 +429,9 @@ async function routeMenuNewPost(): Promise<UiResponse> {
 async function submitPost(): Promise<{url: string}> {
   const number = await dbNextPostNumber()
   const painting = paintings[number % paintings.length] as Painting
-  const previous = await dbLastPost()
+  const newest = await dbLastPost()
+  const previous = newest &&
+    !newest.gone && {post: newest.post, painting: newest.painting}
   const post = await reddit.submitCustomPost({
     title: `Restoration: ${painting.title}, ${painting.painter}, ${painting.year}`,
     postData: {painting: painting.id, ...(previous && {previous})},
@@ -391,7 +443,10 @@ async function submitPost(): Promise<{url: string}> {
 async function routePostDelete(
   req: OnPostDeleteRequest,
 ): Promise<TriggerResponse> {
-  await dbDeletePost(req.postId as T3)
+  const t3 = req.postId as T3
+  await dbDeletePost(t3)
+  const newest = await dbLastPost()
+  if (newest?.post === t3) await dbSetLastPost({...newest, gone: true})
   return {}
 }
 
