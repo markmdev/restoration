@@ -42,6 +42,9 @@ function finish(words: string): void {
 }
 
 async function next(skip?: string): Promise<void> {
+  pair = undefined
+  $('skip').hidden = true
+  $('next').hidden = true
   const got = await call<PairRsp>(
     skip ? `${Endpoint.Pair}?skip=${encodeURIComponent(skip)}` : Endpoint.Pair,
   )
@@ -61,7 +64,6 @@ async function next(skip?: string): Promise<void> {
     )
     return
   }
-  $('next').hidden = true
   $('skip').hidden = false
   const two = $('two')
   two.replaceChildren()
@@ -83,13 +85,16 @@ async function next(skip?: string): Promise<void> {
 
 async function vote(chosen: HTMLElement, winner: string): Promise<void> {
   if (!pair || $('two').querySelector('.chosen')) return
-  const [a, b] = pair
+  const voted = pair
+  const [a, b] = voted
   const req = {a: a.player, b: b.player, winner} as VoteReq
   chosen.classList.add('chosen')
   $('skip').hidden = true
   const pick = chosen.querySelector('.pick') as HTMLElement
   pick.textContent = 'Closer!'
-  if (!(await call<OkRsp>(Endpoint.Vote, req))) {
+  const counted = await call<OkRsp>(Endpoint.Vote, req)
+  if (pair !== voted) return
+  if (!counted) {
     chosen.classList.remove('chosen')
     pick.textContent = 'This one'
     $('skip').hidden = false
