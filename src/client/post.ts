@@ -1,5 +1,6 @@
 import {navigateToPost, requestExpandedMode} from '@devvit/web/client'
 import type {Closed, StateRsp, Yesterday} from '../shared/api.ts'
+import type {Repair} from '../shared/repair.ts'
 import {paintRepair, place, thisPainting} from './draw.ts'
 import {fetchState} from './fetch.ts'
 import {count, dayOf, placeWords} from './prints.ts'
@@ -78,9 +79,18 @@ function showClosed(closed: Closed, repair: StateRsp['repair']): void {
   $('judge').textContent = 'See its wall'
   $('judge').hidden = false
   $<HTMLCanvasElement>('mine').hidden = !Array.isArray(repair)
-  if (!Array.isArray(repair)) return
+  if (Array.isArray(repair)) showRepair(repair)
+}
+
+let shownRepair: Repair | undefined
+function showRepair(repair: Repair): void {
+  shownRepair = repair
   paintRepair($<HTMLCanvasElement>('mine'), repair, painting.colours)
 }
+new ResizeObserver(() => {
+  if (shownRepair)
+    paintRepair($<HTMLCanvasElement>('mine'), shownRepair, painting.colours)
+}).observe($('mine'))
 
 async function refresh(): Promise<void> {
   const state = await fetchState()
@@ -105,7 +115,7 @@ async function refresh(): Promise<void> {
     opens = 'paint'
     return
   }
-  paintRepair(mine, repair, painting.colours)
+  showRepair(repair)
   const others = state.wall - 1
   $('line').textContent = others
     ? `Saved. You're on today's wall with ${count(others, 'other', 'others')}.`
