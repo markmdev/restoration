@@ -12,6 +12,7 @@ const $ = <T extends HTMLElement>(id: string): T =>
 let shown = 0
 let colours: readonly string[] = []
 let scrolls = false
+let post: StandingsRsp['post'] | undefined
 let open: ((print: Print) => void) | undefined
 const closed = (await fetchState())?.closed
 const title = closed ? `${dayOf(closed.posted)}'s wall` : "Yesterday's wall"
@@ -55,6 +56,11 @@ async function load(from: number): Promise<void> {
     $('tally').textContent = `${title} didn't load. Close it and try again.`
     return
   }
+  if (post && page.post !== post) {
+    location.reload()
+    return
+  }
+  post = page.post
   const rest = $('rest')
   rest.querySelector('.more')?.remove()
   if (from === 0) {
