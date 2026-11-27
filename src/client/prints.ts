@@ -66,10 +66,10 @@ export function pin(
         : `${place.place}`
     el.append(badge)
   }
-  if (name) {
+  if (name && !mine) {
     const who = document.createElement('span')
     who.className = 'who'
-    who.textContent = mine ? 'you' : `u/${print.name ?? ''}`
+    who.textContent = `u/${print.name ?? ''}`
     el.append(who)
   }
   if (mine) {
