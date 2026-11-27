@@ -54,13 +54,13 @@ function yesterdayWords(yesterday: Yesterday): string {
 }
 
 function closedWords(closed: Closed, repair: StateRsp['repair']): string {
-  if (repair === 'deleted') return 'All done. You deleted your repair.'
+  if (repair === 'deleted') return 'You deleted your repair.'
   if (repair && closed.place === undefined)
-    return 'All done. Nobody judged yours, so it has no place.'
+    return 'Nobody judged yours, so it finished with no place.'
   if (repair && closed.place !== undefined)
-    return `All done. You came ${placeWords(closed.place, closed.joint ?? false)} of ${closed.repairs.toLocaleString('en-US')}!`
-  if (closed.repairs === 0) return 'All done. Nobody repaired this one.'
-  return `All done. ${count(closed.repairs, 'person', 'people')} repaired it.`
+    return `Yours finished ${placeWords(closed.place, closed.joint ?? false)} of ${closed.repairs.toLocaleString('en-US')}.`
+  if (closed.repairs === 0) return "Nobody repaired it. It's closed now."
+  return `${count(closed.repairs, 'person', 'people')} repaired it. It's closed now.`
 }
 
 function showClosed(closed: Closed, repair: StateRsp['repair']): void {
