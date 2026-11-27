@@ -99,6 +99,16 @@ export async function dbReportRepair(
   await redis.expire(key, KEEP_SECONDS)
 }
 
+export async function dbReports(t3: T3): Promise<Map<T2, number>> {
+  const all = await redis.hGetAll(reportsKey(t3))
+  const counts = new Map<T2, number>()
+  for (const field of Object.keys(all)) {
+    const player = field.split(':')[0] as T2
+    counts.set(player, (counts.get(player) ?? 0) + 1)
+  }
+  return counts
+}
+
 export async function dbDeletePost(t3: T3): Promise<void> {
   await redis.del(repairsKey(t3), reportsKey(t3), paintersKey(t3), votesKey(t3))
 }

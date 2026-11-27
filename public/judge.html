@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Restoration</title>
+    <link
+      rel="preload"
+      href="fonts/shantell-display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link
+      rel="preload"
+      href="fonts/shantell-text.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link rel="stylesheet" href="look.css">
+    <link rel="stylesheet" href="wall.css">
+    <link rel="modulepreload" href="judge.js">
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <filter id="wob" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+      </filter>
+      <filter id="crayon" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".035"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d" />
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="1.1"
+          numOctaves="2"
+          seed="9"
+          result="g"
+        />
+        <feColorMatrix
+          in="g"
+          type="matrix"
+          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95"
+          result="m"
+        />
+        <feComposite in="d" in2="m" operator="in" />
+      </filter>
+    </svg>
+    <main>
+      <section class="judge" id="judging">
+        <header>
+          <h1>
+            Which is closer?<small>Tap the repair nearer the real patch.</small>
+          </h1>
+          <div class="real">
+            <i class="tape"></i>
+            <div class="print"><img class="r real-patch" alt=""></div>
+            <span class="note real-name"></span>
+          </div>
+        </header>
+        <div class="two" id="two"></div>
+        <div class="done" id="done" hidden>
+          <p id="done-words"></p>
+          <button class="cut lift hot small" id="to-wall" type="button">
+            See the wall
+          </button>
+        </div>
+        <div class="side">
+          <div class="real">
+            <i class="tape"></i>
+            <div class="print"><img class="r real-patch" alt=""></div>
+            <span class="note real-name"></span>
+          </div>
+        </div>
+        <div class="foot">
+          <span id="judged"></span>
+          <button class="link" id="skip" type="button">Skip these two</button>
+          <button class="cut lift hot small" id="next" type="button" hidden>
+            Next two
+          </button>
+        </div>
+      </section>
+    </main>
+    <script src="judge.js" type="module"></script>
+  </body>
+</html>

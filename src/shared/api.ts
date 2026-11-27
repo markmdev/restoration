@@ -21,7 +21,7 @@ export type Yesterday = {
   joint?: boolean
 }
 
-export type Print = {player: T2; name: string; repair: Repair}
+export type Print = {player: T2; name: string; repair: Repair; reports?: number}
 export type WallRsp = {
   prints: Print[]
   total: number

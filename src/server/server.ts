@@ -36,6 +36,7 @@ import {
   dbPainters,
   dbRepairs,
   dbReportRepair,
+  dbReports,
   dbSaveRepair,
   dbSaveVote,
   dbSetLastPost,
@@ -117,7 +118,7 @@ async function route(
       rsp = await routeWall(from)
       break
     case Endpoint.Pair:
-      rsp = await routePair()
+      rsp = await routePair(url.searchParams.get('skip') ?? undefined)
       break
     case Endpoint.Vote:
       rsp = await routeVote(await readJson(reqMsg))
@@ -233,22 +234,31 @@ async function routeWall(from: number): Promise<WallRsp> {
   const votes = (await dbVotes(t3)).filter(
     vote => repairs.has(vote.a) && repairs.has(vote.b),
   ).length
+  const moderator = await isModerator()
+  const reports = moderator ? await dbReports(t3) : new Map<T2, number>()
+  const shown = (await prints(t3, page, repairs)).map(print => {
+    const times = reports.get(print.player)
+    return times ? {...print, reports: times} : print
+  })
   return {
-    prints: await prints(t3, page, repairs),
+    prints: shown,
     total: order.length,
     votes,
     ...(next !== undefined && {next}),
-    moderator: await isModerator(),
+    moderator,
   }
 }
 
-async function routePair(): Promise<PairRsp> {
+async function routePair(skip: string | undefined): Promise<PairRsp> {
   const {t3} = thisPost()
   const voter = thisPlayer()
   const repairs = await dbRepairs(t3)
   const votes = await dbVotes(t3)
   const judged = votes.filter(vote => vote.voter === voter).length
-  const pair = nextPair([...repairs.keys()], voter, votes)
+  const players = [...repairs.keys()]
+  const pair =
+    nextPair(players, voter, votes, Math.random, skip) ??
+    nextPair(players, voter, votes)
   if (!pair) return {judged}
   const [a, b] = pair.map(player => ({
     player,

@@ -53,6 +53,12 @@ const fit = new ResizeObserver(entries => {
     shape.setAttribute('height', `${Math.max(0, blockSize - STROKE)}`)
   }
 })
+const kept = new MutationObserver(records => {
+  for (const {target} of records) {
+    const edge = shapes.get(target as Element)?.ownerSVGElement
+    if (edge && edge.parentNode !== target) (target as Element).prepend(edge)
+  }
+})
 
 export function crayon(cut: HTMLElement): void {
   const radius = getComputedStyle(cut).borderTopLeftRadius
@@ -68,6 +74,7 @@ export function crayon(cut: HTMLElement): void {
   cut.prepend(edge)
   shapes.set(cut, shape)
   fit.observe(cut, {box: 'border-box'})
+  kept.observe(cut, {childList: true})
 }
 
 export function tear(hole: HTMLElement): void {

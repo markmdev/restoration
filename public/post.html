@@ -23,8 +23,10 @@
     <style>
     header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 4px 8px;
     }
     .wall {
       container-type: size;
@@ -97,6 +99,42 @@
       font-size: 13px;
       font-weight: 700;
       line-height: 1.25;
+    }
+    .blue {
+      --fill: var(--cobalt);
+      color: var(--white);
+    }
+    header [hidden] {
+      display: none;
+    }
+    .yday {
+      --fill: var(--sun);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px 7px;
+      margin-left: auto;
+      border-radius: 14px;
+      font:
+        700 11.5px / 1.1 'Shantell Sans',
+        sans-serif;
+      rotate: 2deg;
+      height: auto;
+      white-space: nowrap;
+    }
+    .go.played p {
+      order: -1;
+      flex-basis: 100%;
+      font-size: 13.5px;
+    }
+    .go.played #open {
+      height: 40px;
+      padding: 0 14px;
+      font-size: 15px;
+      border-radius: 12px;
+    }
+    .go.played #judge {
+      rotate: 1.5deg;
     }
     @media (min-width: 600px) {
       main {
@@ -177,7 +215,10 @@
     <main>
       <header>
         <h1>Restoration</h1>
-        <span class="chip cut">20 seconds</span>
+        <span class="chip cut" id="chip">20 seconds</span>
+        <button class="yday cut" id="yday" type="button" hidden>
+          <span id="yday-words">Yesterday's wall →</span>
+        </button>
       </header>
       <div class="wall">
         <div class="stage" id="stage">
@@ -202,11 +243,14 @@
             <span class="note">this bit<br>is gone!</span>
           </p>
         </div>
-        <div class="go">
+        <div class="go" id="go">
           <button class="cut lift hot" id="open" type="button">
             <span id="open-words">Repaint it!</span>
           </button>
           <p id="line">Twenty seconds.<br>One go each.</p>
+          <button class="cut lift blue small" id="judge" type="button" hidden>
+            Judge two repairs
+          </button>
         </div>
       </div>
     </main>
