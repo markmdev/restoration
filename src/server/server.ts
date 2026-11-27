@@ -335,16 +335,23 @@ async function routeStandings(from: number): Promise<StandingsRsp> {
   const shown = placedPage.length + unjudgedPage.length
   const next =
     from + shown < order.length + unjudged.length ? from + shown : undefined
-  const named = await prints(
-    t3,
-    [...placedPage.map(placed => placed.player), ...unjudgedPage],
-    repairs,
-  )
+  const moderator = await isModerator()
+  const reports = moderator ? await dbReports(t3) : new Map<T2, number>()
+  const named = (
+    await prints(
+      t3,
+      [...placedPage.map(placed => placed.player), ...unjudgedPage],
+      repairs,
+    )
+  ).map(print => {
+    const times = reports.get(print.player)
+    return times ? {...print, reports: times} : print
+  })
   const mine = player && order.find(placed => placed.player === player)
   const myRepair = player && repairs.get(player)
   return {
     post: t3,
-    moderator: await isModerator(),
+    moderator,
     painting: previous.painting,
     repairs: repairs.size,
     votes: votes.filter(vote => repairs.has(vote.a) && repairs.has(vote.b))

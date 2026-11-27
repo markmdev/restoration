@@ -383,6 +383,13 @@ test("once the next post is made, the one before takes no new repairs or votes, 
   )
 
   assert.equal(await post(Endpoint.ReportRepair, late, {player: PAINTER}), 200)
+  const reported = (await get<StandingsRsp>(Endpoint.Standings, MOD)).placed
+  assert.equal(reported.find(print => print.player === PAINTER)?.reports, 1)
+  const unseen = (await get<StandingsRsp>(Endpoint.Standings, OTHER)).placed
+  assert.equal(
+    unseen.find(print => print.player === PAINTER)?.reports,
+    undefined,
+  )
   assert.equal(
     await post(Endpoint.DeleteRepair, PAINTER, {player: PAINTER}),
     200,

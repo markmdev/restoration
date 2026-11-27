@@ -77,8 +77,8 @@ function showClosed(closed: Closed, repair: StateRsp['repair']): void {
   $('open-words').textContent = "Today's painting →"
   $('judge').textContent = 'See its wall'
   $('judge').hidden = false
+  $<HTMLCanvasElement>('mine').hidden = !Array.isArray(repair)
   if (!Array.isArray(repair)) return
-  $<HTMLCanvasElement>('mine').hidden = false
   paintRepair($<HTMLCanvasElement>('mine'), repair, painting.colours)
 }
 
