@@ -51,31 +51,35 @@ function yesterdayWords(yesterday: Yesterday): string {
 }
 
 function closedWords(closed: Closed, repair: StateRsp['repair']): string {
-  const day = new Date(closed.posted).toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  })
-  if (!repair) return `${day}'s painting. It's closed now.`
-  if (repair === 'deleted') return `${day}'s painting. You deleted your repair.`
+  if (!repair)
+    return closed.repairs
+      ? `${count(closed.repairs, 'person', 'people')} repaired it. It's closed now.`
+      : "Nobody repaired it. It's closed now."
+  if (repair === 'deleted') return 'You deleted your repair.'
   if (closed.place === undefined)
-    return `${day}'s painting. Nobody judged yours, so it has no place.`
+    return 'Nobody judged yours, so it finished with no place.'
   const place = placeWords(closed.place, closed.joint ?? false)
-  return `${day}'s painting. Yours finished ${place} of ${closed.repairs.toLocaleString('en-US')}.`
+  return `Yours finished ${place} of ${closed.repairs.toLocaleString('en-US')}.`
 }
 
 function showClosed(closed: Closed, repair: StateRsp['repair']): void {
   today = closed.today
-  $('chip').hidden = true
+  const day = new Date(closed.posted).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+  $('chip').hidden = false
+  $('chip').textContent = `${day}'s painting`
   $('yday').hidden = true
   $('judge').hidden = true
+  $('gone').hidden = true
   $('line').textContent = closedWords(closed, repair)
   $('open-words').textContent = "Today's painting →"
+  $('go').classList.add('played')
   if (!Array.isArray(repair)) return
-  $('gone').hidden = true
   $<HTMLCanvasElement>('mine').hidden = false
   paintRepair($<HTMLCanvasElement>('mine'), repair, painting.colours)
-  $('go').classList.add('played')
 }
 
 async function refresh(): Promise<void> {
