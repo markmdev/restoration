@@ -10,6 +10,7 @@ import type {
   UiResponse,
 } from '@devvit/web/shared'
 import {
+  type Closed,
   Endpoint,
   EndpointMethod,
   type ErrorRsp,
@@ -150,6 +151,14 @@ function thisPost(): {t3: T3; painting: Painting} {
   return {t3: context.postId, painting}
 }
 
+async function openPost(): Promise<{t3: T3; painting: Painting}> {
+  const here = thisPost()
+  const newest = await dbLastPost()
+  if (newest && newest.post !== here.t3)
+    throw new Refused(403, 'this painting is closed')
+  return here
+}
+
 function thisPlayer(): T2 {
   if (!context.userId) throw new Refused(401, 'log in first')
   return context.userId
@@ -168,11 +177,31 @@ async function routeState(): Promise<StateRsp> {
   const repair = player && (await dbGetRepair(t3, player))
   const wall = (await dbRepairs(t3)).size
   const yesterday = await yesterdayOf(player)
+  const closed = await closedOf(t3, player)
   return {
     ...(player && {player}),
     ...(repair && {repair}),
     wall,
     ...(yesterday && {yesterday}),
+    ...(closed && {closed}),
+  }
+}
+
+async function closedOf(
+  t3: T3,
+  player: T2 | undefined,
+): Promise<Closed | undefined> {
+  const newest = await dbLastPost()
+  if (!newest || newest.post === t3) return
+  const repairs = await dbRepairs(t3)
+  const {order} = standings([...repairs.keys()], await dbVotes(t3))
+  const mine = player && order.find(placed => placed.player === player)
+  const post = await reddit.getPostById(t3)
+  return {
+    posted: post.createdAt.getTime(),
+    today: newest.post,
+    repairs: repairs.size,
+    ...(mine && {place: mine.place, joint: mine.joint}),
   }
 }
 
@@ -250,7 +279,7 @@ async function routeWall(from: number): Promise<WallRsp> {
 }
 
 async function routePair(skip: string | undefined): Promise<PairRsp> {
-  const {t3} = thisPost()
+  const {t3} = await openPost()
   const voter = thisPlayer()
   const repairs = await dbRepairs(t3)
   const votes = await dbVotes(t3)
@@ -268,7 +297,7 @@ async function routePair(skip: string | undefined): Promise<PairRsp> {
 }
 
 async function routeVote(req: VoteReq): Promise<OkRsp> {
-  const {t3} = thisPost()
+  const {t3} = await openPost()
   const voter = thisPlayer()
   const repairs = await dbRepairs(t3)
   const {a, b, winner} = req
@@ -333,7 +362,7 @@ async function routeStandings(from: number): Promise<StandingsRsp> {
 }
 
 async function routeSaveRepair(req: SaveRepairReq): Promise<OkRsp> {
-  const {t3, painting} = thisPost()
+  const {t3, painting} = await openPost()
   const player = thisPlayer()
   const repair = readRepair(req.strokes, painting.colours.length)
   if (!repair) throw new Refused(400, 'not a repair')

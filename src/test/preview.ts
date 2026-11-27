@@ -4,7 +4,7 @@ import {createServer} from 'node:http'
 import {extname} from 'node:path'
 import {type Context, reddit, runWithContext} from '@devvit/web/server'
 import type {T2, T3} from '@devvit/web/shared'
-import {dbSaveRepair, dbSaveVote} from '../server/db.ts'
+import {dbSaveRepair, dbSaveVote, dbSetLastPost} from '../server/db.ts'
 import {onReq} from '../server/server.ts'
 import {findPainting, paintings} from '../shared/paintings.ts'
 import type {Repair} from '../shared/repair.ts'
@@ -17,10 +17,12 @@ const USAGE = `The game outside Reddit, for working on its pages, on 127.0.0.1:$
   …&wall=37                                                       37 made-up repairs on today's wall
   …&yesterday=37&votes=96                                         yesterday's post with 37 repairs and 96 votes
   …&mod=1                                                         the player moderates the subreddit
+  …&closed=1                                                      a newer post exists, so this one is closed
   wall.html, judge.html and yesterday.html open those views. Reddit's own parts (opening one view from another) only work on Reddit.`
 
 const TODAY = 't3_preview' as T3
 const YESTERDAY = 't3_yesterday' as T3
+const NEWER = 't3_newer' as T3
 const TYPES: {[ext: string]: string} = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -68,6 +70,9 @@ reddit.getModerators = (() => ({
 reddit.getUserById = (async (id: string) => ({
   username: id.slice(3),
 })) as unknown as typeof reddit.getUserById
+reddit.getPostById = (async () => ({
+  createdAt: new Date(Date.now() - 86_400_000),
+})) as unknown as typeof reddit.getPostById
 
 function random(seed: number): () => number {
   let a = seed >>> 0
@@ -158,6 +163,10 @@ createServer(async (req, rsp) => {
         previous: query.has('yesterday') ? before : undefined,
         moderator: query.get('mod') === '1',
       }
+      await dbSetLastPost({
+        post: query.get('closed') === '1' ? NEWER : TODAY,
+        painting,
+      })
       const wall = Number(query.get('wall') ?? 0)
       if (wall)
         await fill(

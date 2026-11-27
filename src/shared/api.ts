@@ -11,6 +11,15 @@ export type StateRsp = {
   repair?: Repair | 'deleted'
   wall: number
   yesterday?: Yesterday
+  closed?: Closed
+}
+
+export type Closed = {
+  posted: number
+  today: T3
+  repairs: number
+  place?: number
+  joint?: boolean
 }
 
 export type Yesterday = {

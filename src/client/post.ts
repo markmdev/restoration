@@ -1,5 +1,5 @@
-import {requestExpandedMode} from '@devvit/web/client'
-import type {Yesterday} from '../shared/api.ts'
+import {navigateToPost, requestExpandedMode} from '@devvit/web/client'
+import type {Closed, StateRsp, Yesterday} from '../shared/api.ts'
 import {paintRepair, place, thisPainting} from './draw.ts'
 import {fetchState} from './fetch.ts'
 import {count, placeWords} from './prints.ts'
@@ -27,13 +27,16 @@ $('caption').append(
   `, ${painting.year}. From the Met's open collection.`,
 )
 let opens: 'paint' | 'wall' = 'paint'
-$('open').addEventListener('click', ev =>
-  requestExpandedMode(
-    ev,
-    opens,
-    opens === 'wall' ? {title: "Today's wall"} : undefined,
-  ),
-)
+let today: Closed['today'] | undefined
+$('open').addEventListener('click', ev => {
+  if (today) navigateToPost(today)
+  else
+    requestExpandedMode(
+      ev,
+      opens,
+      opens === 'wall' ? {title: "Today's wall"} : undefined,
+    )
+})
 $('judge').addEventListener('click', ev =>
   requestExpandedMode(ev, 'judge', {title: 'Which is closer?'}),
 )
@@ -47,8 +50,40 @@ function yesterdayWords(yesterday: Yesterday): string {
   return `Yesterday: ${place} of ${yesterday.repairs.toLocaleString('en-US')} →`
 }
 
+function closedWords(closed: Closed, repair: StateRsp['repair']): string {
+  const day = new Date(closed.posted).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+  if (!repair) return `${day}'s painting. It's closed now.`
+  if (repair === 'deleted') return `${day}'s painting. You deleted your repair.`
+  if (closed.place === undefined)
+    return `${day}'s painting. Nobody judged yours, so it has no place.`
+  const place = placeWords(closed.place, closed.joint ?? false)
+  return `${day}'s painting. Yours finished ${place} of ${closed.repairs.toLocaleString('en-US')}.`
+}
+
+function showClosed(closed: Closed, repair: StateRsp['repair']): void {
+  today = closed.today
+  $('chip').hidden = true
+  $('yday').hidden = true
+  $('judge').hidden = true
+  $('line').textContent = closedWords(closed, repair)
+  $('open-words').textContent = "Today's painting →"
+  if (!Array.isArray(repair)) return
+  $('gone').hidden = true
+  $<HTMLCanvasElement>('mine').hidden = false
+  paintRepair($<HTMLCanvasElement>('mine'), repair, painting.colours)
+  $('go').classList.add('played')
+}
+
 async function refresh(): Promise<void> {
   const state = await fetchState()
+  if (state?.closed) {
+    showClosed(state.closed, state.repair)
+    return
+  }
   if (state?.yesterday) {
     $('chip').hidden = true
     $('yday').hidden = false
