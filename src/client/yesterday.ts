@@ -35,8 +35,8 @@ function yoursWords(page: StandingsRsp): void {
   const words = $('yours-words')
   const head = document.createElement('b')
   if (yours.place === undefined) {
-    head.textContent = "Yours hasn't been judged yet"
-    words.append(head, 'Nobody judged it, so it has no place.')
+    head.textContent = 'Nobody judged yours'
+    words.append(head, 'So it finished with no place.')
     return
   }
   head.textContent = `Yours came ${placeWords(yours.place, yours.joint ?? false)}`
@@ -99,8 +99,8 @@ async function load(from: number): Promise<void> {
     const heading = document.createElement('p')
     heading.className = 'unjudged'
     const small = document.createElement('small')
-    small.textContent = 'Nobody has judged these yet, so they have no place.'
-    heading.append('Not judged yet', small)
+    small.textContent = 'Nobody judged these, so they have no place.'
+    heading.append('Not judged', small)
     rest.append(heading)
   }
   for (const print of page.unjudged) {
