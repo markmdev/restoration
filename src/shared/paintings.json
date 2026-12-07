@@ -79,5 +79,200 @@
       "#55391f",
       "#2d1f15"
     ]
+  },
+  {
+    "id": "55433",
+    "title": "Sudden Shower over Shin-Ōhashi Bridge and Atake",
+    "painter": "Utagawa Hiroshige",
+    "known": "Hiroshige",
+    "year": "1857",
+    "credit": "The Metropolitan Museum of Art, New York. The Howard Mansfield Collection, Purchase, Rogers Fund, 1936",
+    "shape": [521, 800],
+    "patch": [0.5404, 0.5179, 0.2569, 0.1674],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#f8d384",
+      "#f2bc89",
+      "#9cb6a7",
+      "#e08a72",
+      "#8f7a69",
+      "#524a47"
+    ]
+  },
+  {
+    "id": "436545",
+    "title": "Manuel Osorio Manrique de Zuñiga",
+    "painter": "Francisco de Goya",
+    "known": "Goya",
+    "year": "1787–88",
+    "credit": "The Metropolitan Museum of Art, New York. The Jules Bache Collection, 1949",
+    "shape": [589, 800],
+    "patch": [0.1148, 0.6428, 0.1503, 0.1106],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#8e8676",
+      "#8c6a3c",
+      "#6c6656",
+      "#4f3b29",
+      "#33322b",
+      "#121311"
+    ]
+  },
+  {
+    "id": "435882",
+    "title": "Still Life with Apples and a Pot of Primroses",
+    "painter": "Paul Cézanne",
+    "known": "Cézanne",
+    "year": "about 1890",
+    "credit": "The Metropolitan Museum of Art, New York. Bequest of Sam A. Lewisohn, 1951",
+    "shape": [800, 631],
+    "patch": [0.5745, 0.6732, 0.151, 0.1915],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#d5e0dd",
+      "#93adad",
+      "#c79a30",
+      "#b9682f",
+      "#a14a3c",
+      "#6c603a",
+      "#273c48"
+    ]
+  },
+  {
+    "id": "12127",
+    "title": "Madame X (Virginie Amélie Avegno Gautreau)",
+    "painter": "John Singer Sargent",
+    "known": "Sargent",
+    "year": "1883–84",
+    "credit": "The Metropolitan Museum of Art, New York. Arthur Hoppock Hearn Fund, 1916",
+    "shape": [412, 800],
+    "patch": [0.3675, 0.1146, 0.2453, 0.1264],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#c9b8ae",
+      "#a58c7d",
+      "#a85d50",
+      "#6e4d38",
+      "#4a3f30",
+      "#160e0c"
+    ]
+  },
+  {
+    "id": "11122",
+    "title": "The Gulf Stream",
+    "painter": "Winslow Homer",
+    "known": "Homer",
+    "year": "1899",
+    "credit": "The Metropolitan Museum of Art, New York. Catharine Lorillard Wolfe Collection, Wolfe Fund, 1906",
+    "shape": [800, 480],
+    "patch": [0.387, 0.6633, 0.1472, 0.2452],
+    "patchInView": [0.25, 0.3134, 0.5, 0.5],
+    "colours": [
+      "#d7c9a0",
+      "#8d937f",
+      "#5c6058",
+      "#9a3a12",
+      "#2c3b3b",
+      "#3c1a12",
+      "#08101d"
+    ]
+  },
+  {
+    "id": "437881",
+    "title": "Young Woman with a Water Pitcher",
+    "painter": "Johannes Vermeer",
+    "known": "Vermeer",
+    "year": "about 1662",
+    "credit": "The Metropolitan Museum of Art, New York. Marquand Collection, Gift of Henry G. Marquand, 1889",
+    "shape": [713, 800],
+    "patch": [0.3915, 0.2341, 0.1589, 0.1417],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#a49b91",
+      "#8c734f",
+      "#6b7278",
+      "#4b443c",
+      "#34474f",
+      "#222524"
+    ]
+  },
+  {
+    "id": "436528",
+    "title": "Irises",
+    "painter": "Vincent van Gogh",
+    "known": "van Gogh",
+    "year": "1890",
+    "credit": "The Metropolitan Museum of Art, New York. Gift of Adele R. Levy, 1958",
+    "shape": [800, 623],
+    "patch": [0.2518, 0.0318, 0.1769, 0.2271],
+    "patchInView": [0.25, 0.07, 0.5, 0.5],
+    "colours": [
+      "#efebe6",
+      "#c5bfb8",
+      "#c0ae86",
+      "#809672",
+      "#6f93b5",
+      "#406896",
+      "#283036"
+    ]
+  },
+  {
+    "id": "10159",
+    "title": "Fur Traders Descending the Missouri",
+    "painter": "George Caleb Bingham",
+    "known": "Bingham",
+    "year": "1845",
+    "credit": "The Metropolitan Museum of Art, New York. Morris K. Jesup Fund, 1933",
+    "shape": [800, 635],
+    "patch": [0.2114, 0.6933, 0.0926, 0.1166],
+    "patchInView": [0.25, 0.25, 0.5, 0.5],
+    "colours": [
+      "#e2c8a6",
+      "#b9945f",
+      "#8e7b66",
+      "#764b16",
+      "#402319",
+      "#150d0e"
+    ]
+  },
+  {
+    "id": "436947",
+    "title": "Boating",
+    "painter": "Édouard Manet",
+    "known": "Manet",
+    "year": "1874",
+    "credit": "The Metropolitan Museum of Art, New York. H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
+    "shape": [800, 595],
+    "patch": [0.3948, 0.0358, 0.1918, 0.2581],
+    "patchInView": [0.25, 0.0694, 0.5, 0.5],
+    "colours": [
+      "#d7cba7",
+      "#a49a55",
+      "#3d8b8d",
+      "#9c7256",
+      "#266464",
+      "#5e4535",
+      "#2c2a23"
+    ]
+  },
+  {
+    "id": "435809",
+    "title": "The Harvesters",
+    "painter": "Pieter Bruegel the Elder",
+    "known": "Bruegel",
+    "year": "1565",
+    "credit": "The Metropolitan Museum of Art, New York. Rogers Fund, 1919",
+    "shape": [800, 588],
+    "patch": [0.4478, 0.7518, 0.181, 0.2464],
+    "patchInView": [0.25, 0.4963, 0.5, 0.5],
+    "colours": [
+      "#cfc0ae",
+      "#c59559",
+      "#b07221",
+      "#8b7253",
+      "#7d2d18",
+      "#4d412e",
+      "#2e2016"
+    ]
   }
 ]

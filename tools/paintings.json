@@ -71,5 +71,180 @@
       "#55391f",
       "#2d1f15"
     ]
+  },
+  {
+    "id": 55433,
+    "title": "Sudden Shower over Shin-Ōhashi Bridge and Atake",
+    "painter": "Utagawa Hiroshige",
+    "known": "Hiroshige",
+    "year": "1857",
+    "trim": [0.0943, 0.0601, 0.917, 0.927],
+    "patch": [1428, 1965, 560],
+    "colours": [
+      "#f8d384",
+      "#f2bc89",
+      "#9cb6a7",
+      "#e08a72",
+      "#8f7a69",
+      "#524a47"
+    ]
+  },
+  {
+    "id": 436545,
+    "title": "Manuel Osorio Manrique de Zuñiga",
+    "painter": "Francisco de Goya",
+    "known": "Goya",
+    "year": "1787–88",
+    "trim": [0.011, 0.009, 0.99, 0.99],
+    "patch": [352, 2477, 420],
+    "colours": [
+      "#8e8676",
+      "#8c6a3c",
+      "#6c6656",
+      "#4f3b29",
+      "#33322b",
+      "#121311"
+    ]
+  },
+  {
+    "id": 435882,
+    "title": "Still Life with Apples and a Pot of Primroses",
+    "painter": "Paul Cézanne",
+    "known": "Cézanne",
+    "year": "about 1890",
+    "trim": [0.013, 0.017, 0.987, 0.985],
+    "patch": [2180, 2020, 560],
+    "colours": [
+      "#d5e0dd",
+      "#93adad",
+      "#c79a30",
+      "#b9682f",
+      "#a14a3c",
+      "#6c603a",
+      "#273c48"
+    ]
+  },
+  {
+    "id": 12127,
+    "title": "Madame X (Virginie Amélie Avegno Gautreau)",
+    "painter": "John Singer Sargent",
+    "known": "Sargent",
+    "year": "1883–84",
+    "trim": [0.098, 0.042, 0.9007, 0.952],
+    "patch": [918, 585, 460],
+    "colours": [
+      "#c9b8ae",
+      "#a58c7d",
+      "#a85d50",
+      "#6e4d38",
+      "#4a3f30",
+      "#160e0c"
+    ]
+  },
+  {
+    "id": 11122,
+    "title": "The Gulf Stream",
+    "painter": "Winslow Homer",
+    "known": "Homer",
+    "year": "1899",
+    "trim": [0.025, 0.0385, 0.976, 0.964],
+    "patch": [1572, 1610, 560],
+    "colours": [
+      "#d7c9a0",
+      "#8d937f",
+      "#5c6058",
+      "#9a3a12",
+      "#2c3b3b",
+      "#3c1a12",
+      "#08101d"
+    ]
+  },
+  {
+    "id": 437881,
+    "title": "Young Woman with a Water Pitcher",
+    "painter": "Johannes Vermeer",
+    "known": "Vermeer",
+    "year": "about 1662",
+    "trim": [0.02, 0.021, 0.972, 0.97],
+    "patch": [1350, 940, 520],
+    "colours": [
+      "#a49b91",
+      "#8c734f",
+      "#6b7278",
+      "#4b443c",
+      "#34474f",
+      "#222524"
+    ]
+  },
+  {
+    "id": 436528,
+    "title": "Irises",
+    "painter": "Vincent van Gogh",
+    "known": "van Gogh",
+    "year": "1890",
+    "trim": [0.005, 0.006, 0.994, 0.978],
+    "patch": [1016, 117, 700],
+    "colours": [
+      "#efebe6",
+      "#c5bfb8",
+      "#c0ae86",
+      "#809672",
+      "#6f93b5",
+      "#406896",
+      "#283036"
+    ]
+  },
+  {
+    "id": 10159,
+    "title": "Fur Traders Descending the Missouri",
+    "painter": "George Caleb Bingham",
+    "known": "Bingham",
+    "year": "1845",
+    "trim": [0.018, 0.021, 0.981, 0.977],
+    "patch": [845, 2085, 340],
+    "colours": [
+      "#e2c8a6",
+      "#b9945f",
+      "#8e7b66",
+      "#764b16",
+      "#402319",
+      "#150d0e"
+    ]
+  },
+  {
+    "id": 436947,
+    "title": "Boating",
+    "painter": "Édouard Manet",
+    "known": "Manet",
+    "year": "1874",
+    "trim": [0.033, 0.046, 0.9715, 0.96],
+    "patch": [1614, 240, 720],
+    "colours": [
+      "#d7cba7",
+      "#a49a55",
+      "#3d8b8d",
+      "#9c7256",
+      "#266464",
+      "#5e4535",
+      "#2c2a23"
+    ]
+  },
+  {
+    "id": 435809,
+    "title": "The Harvesters",
+    "painter": "Pieter Bruegel the Elder",
+    "known": "Bruegel",
+    "year": "1565",
+    "trim": [0.009, 0.007, 0.9945, 0.9897],
+    "patch": [1716, 2095, 680],
+    "colours": [
+      "#cfc0ae",
+      "#c59559",
+      "#b07221",
+      "#8b7253",
+      "#7d2d18",
+      "#4d412e",
+      "#2e2016"
+    ]
   }
 ]

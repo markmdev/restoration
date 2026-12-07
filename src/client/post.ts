@@ -77,7 +77,7 @@ function showClosed(closed: Closed, repair: StateRsp['repair']): void {
   $('open').hidden = !today
   $('open-words').textContent = "Today's painting →"
   $('judge').textContent = 'See its wall'
-  $('judge').hidden = false
+  $('judge').hidden = closed.repairs === 0
   $<HTMLCanvasElement>('mine').hidden = !Array.isArray(repair)
   if (Array.isArray(repair)) showRepair(repair)
 }
@@ -104,6 +104,12 @@ async function refresh(): Promise<void> {
     $('yday-words').textContent = yesterdayWords(state.yesterday)
   }
   const repair = state?.repair
+  if (state && !repair && state.wall > 0)
+    $('line').replaceChildren(
+      'Twenty seconds.',
+      document.createElement('br'),
+      `${count(state.wall, 'repair', 'repairs')} so far today.`,
+    )
   if (!state || !repair) return
   const mine = $<HTMLCanvasElement>('mine')
   mine.hidden = repair === 'deleted'

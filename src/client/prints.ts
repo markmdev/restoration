@@ -46,7 +46,7 @@ export type PinOptions = {
 }
 
 export function pin(
-  print: Pick<Print, 'player' | 'repair'> & {name?: string},
+  print: Pick<Print, 'player' | 'repair'> & {name?: string; reports?: number},
   colours: readonly string[],
   seed: number,
   {mine = false, name = true, place, tag = 'div'}: PinOptions = {},
@@ -73,6 +73,12 @@ export function pin(
         ? ordinal(place.place)
         : `${place.place}`
     el.append(badge)
+  }
+  if (print.reports) {
+    const flag = document.createElement('b')
+    flag.className = 'flag cut'
+    flag.textContent = `Reported (${print.reports.toLocaleString('en-US')})`
+    el.append(flag)
   }
   if (name && !mine) {
     const who = document.createElement('span')

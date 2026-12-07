@@ -1,9 +1,16 @@
-import {requestExpandedMode} from '@devvit/web/client'
+import {
+  navigateToPost,
+  requestExpandedMode,
+  showLoginPrompt,
+  showShareSheet,
+} from '@devvit/web/client'
+import type {T2, T3} from '@devvit/web/shared'
 import {
   Endpoint,
   type OkRsp,
   type RepairReq,
   type SaveRepairReq,
+  type StateRsp,
 } from '../shared/api.ts'
 import {
   GRID,
@@ -13,7 +20,9 @@ import {
   type Stroke,
   toPoint,
 } from '../shared/repair.ts'
+import {colourName} from './colours.ts'
 import {paintRepair, paintStroke, place, prepare, thisPainting} from './draw.ts'
+import {eraseOnAsk, quietAsk} from './erase.ts'
 import {call, fetchState} from './fetch.ts'
 import {count} from './prints.ts'
 import {blob, crayon, tear} from './studio.ts'
@@ -24,6 +33,9 @@ const $ = <T extends HTMLElement>(id: string): T =>
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 const YOURS_ALONE_MS = 600
 const painting = thisPainting()
+const surround = new Image()
+surround.src = `art/${painting.id}-view.jpg`
+const surroundLoaded = surround.decode()
 const patch = $<HTMLCanvasElement>('patch')
 const view = $('view')
 const state = await fetchState()
@@ -33,7 +45,9 @@ let colour = 0
 let size = 1
 let stroke: Stroke | undefined
 let startedAt = 0
+let ready = false
 let over = false
+let today: T3 | undefined
 
 $('versus').textContent = `${painting.known}'s`
 $('whose').textContent = `${painting.known}'s`
@@ -43,7 +57,16 @@ $<HTMLImageElement>('real').src = `art/${painting.id}-patch.jpg`
 $<HTMLImageElement>('real').alt = `The real patch, by ${painting.painter}`
 
 if (state?.repair) reveal(state.repair)
+else if (state?.closed) showOver(state.closed.today)
 else startPainting()
+
+function showOver(closedToday: T3 | undefined): void {
+  $('over').hidden = false
+  $('over-today').hidden = !closedToday
+  $('over-today').addEventListener('click', () => {
+    if (closedToday) navigateToPost(closedToday)
+  })
+}
 
 function choices(
   row: HTMLElement,
@@ -56,11 +79,14 @@ function choices(
     const button = document.createElement('button')
     button.type = 'button'
     button.classList.toggle('on', i === chosen)
+    button.ariaPressed = `${i === chosen}`
     dress(button, i)
     button.addEventListener('click', () => {
       choose(i)
-      for (const other of row.children)
+      for (const other of row.children) {
         other.classList.toggle('on', other === button)
+        other.ariaPressed = `${other === button}`
+      }
     })
     row.append(button)
   }
@@ -68,7 +94,24 @@ function choices(
 
 function startPainting(): void {
   $('paint').hidden = false
-  view.style.backgroundImage = `url(art/${painting.id}-view.jpg)`
+  if (state?.player)
+    $('whom').textContent = state.name
+      ? `It goes on today's wall as u/${state.name}. You can delete it after.`
+      : "It goes on today's wall under your Reddit name. You can delete it after."
+  else
+    $('whom').textContent =
+      "You're logged out, so your repair won't be saved. Log in to Reddit to save it."
+  $('whom').hidden = false
+  void surroundLoaded.then(
+    () => {
+      view.style.backgroundImage = `url(${surround.src})`
+      readyToPaint()
+    },
+    err => {
+      console.error(`${surround.src}: ${err}`)
+      readyToPaint()
+    },
+  )
   place($('hole'), painting.patchInView)
   tear($('hole'))
   ctx = prepare(patch)
@@ -77,8 +120,9 @@ function startPainting(): void {
     painting.colours.length,
     colour,
     (button, i) => {
-      button.innerHTML = blob(painting.colours[i] as string, i + 3)
-      button.ariaLabel = `Colour ${i + 1}`
+      const hex = painting.colours[i] as string
+      button.innerHTML = blob(hex, i + 3)
+      button.ariaLabel = `Colour ${i + 1}, ${colourName(hex)}`
     },
     i => {
       colour = i
@@ -107,7 +151,7 @@ function startPainting(): void {
     passive: false,
   })
   view.addEventListener('pointerdown', ev => {
-    if (over) return
+    if (over || !ready) return
     ev.preventDefault()
     view.setPointerCapture(ev.pointerId)
     if (!startedAt) {
@@ -140,6 +184,11 @@ function startPainting(): void {
   })
 }
 
+function readyToPaint(): void {
+  ready = true
+  $('hint').textContent = 'They start when you touch the painting.'
+}
+
 function at(ev: PointerEvent): [number, number] {
   const box = patch.getBoundingClientRect()
   return [
@@ -167,6 +216,8 @@ function reveal(shown: Repair | 'deleted'): void {
   if (shown === 'deleted') {
     prepare($('mine'))
     $('saved').textContent = 'You deleted your repair of this painting.'
+    $('quiet').hidden = !state?.player
+    $('delete').hidden = true
   } else {
     paintRepair($('mine'), shown, painting.colours)
     if (shown !== repair) void saved()
@@ -179,53 +230,107 @@ async function save(): Promise<void> {
   $('again').hidden = true
   if (state && !state.player) {
     $('saved').textContent =
-      "You're logged out, so this repair isn't saved. Log in to Reddit to keep the next one."
+      'Log in to save your repair and vote on the wall. This one stays on your screen only.'
+    $('login').hidden = false
+    if (state.wall > 0) {
+      $('to-wall').textContent = "See today's wall"
+      $('to-wall').hidden = false
+    }
     return
   }
   $('saved').textContent = 'Saving…'
   const req: SaveRepairReq = {strokes: repair}
   if (await call<OkRsp>(Endpoint.SaveRepair, req)) await saved()
-  else if ((await fetchState())?.closed)
-    $('saved').textContent =
-      "This painting's day is over, so it takes no new repairs. Today's painting is up in the feed."
   else {
-    $('saved').textContent = "Your repair didn't save."
-    $('again').hidden = false
+    const now = await fetchState()
+    if (now?.closed) {
+      $('saved').textContent =
+        "This painting's day is over, so it takes no new repairs."
+      $('to-today').hidden = !now.closed.today
+      today = now.closed.today
+    } else {
+      $('saved').textContent = "Your repair didn't save."
+      $('again').hidden = false
+    }
   }
 }
 
 async function saved(): Promise<void> {
   $('saved').textContent = 'Your repair is saved.'
+  $('quiet').hidden = false
   $('delete').hidden = false
   const now = await fetchState()
   if (!now || !Array.isArray(now.repair)) return
+  if (now.closed) {
+    $('saved').textContent =
+      "This painting's day is over. The feed card shows where yours finished."
+    $('to-today').hidden = !now.closed.today
+    today = now.closed.today
+    $('next').hidden = true
+    return
+  }
+  showStreak(now)
   const others = now.wall - 1
+  const as = now.name ? ` as u/${now.name}` : ''
   $('saved').textContent = others
-    ? `Saved. You're on today's wall with ${count(others, 'other', 'others')}.`
-    : "Saved. You're the first on today's wall!"
+    ? `Saved to today's wall${as}, with ${count(others, 'other', 'others')}. Delete it anytime.`
+    : `Saved to today's wall${as}. You're the first! Delete it anytime.`
   $('to-wall').hidden = false
 }
 
+function showStreak(now: StateRsp): void {
+  if (!now.streak) return
+  $('streak').hidden = false
+  $('streak').textContent =
+    now.streak === 1
+      ? 'Day 1 · come back tomorrow for day 2'
+      : `Day ${now.streak} in a row`
+  crayon($('streak'))
+}
+
+const ask = quietAsk()
+
 $('again').addEventListener('click', () => void save())
-$('delete').addEventListener('click', () => {
-  $('delete').hidden = true
-  $('sure').hidden = false
-})
-$('no').addEventListener('click', () => {
-  $('sure').hidden = true
-  $('delete').hidden = false
-})
-$('yes').addEventListener('click', async () => {
-  if (!state?.player) return
-  const req: RepairReq = {player: state.player}
-  if (!(await call<OkRsp>(Endpoint.DeleteRepair, req))) {
-    $('saved').textContent = "Your repair didn't delete. Try again."
-    return
-  }
-  $('sure').hidden = true
-  $('to-wall').hidden = true
-  reveal('deleted')
-})
+$('delete').addEventListener('click', () =>
+  ask(
+    "Delete it? You don't get a second go at this painting.",
+    'Delete',
+    async () => {
+      const req: RepairReq = {player: state?.player as T2}
+      if (!(await call<OkRsp>(Endpoint.DeleteRepair, req))) {
+        $('saved').textContent = "Your repair didn't delete. Try again."
+        return false
+      }
+      $('to-wall').hidden = true
+      $('streak').hidden = true
+      reveal('deleted')
+      return true
+    },
+  ),
+)
+eraseOnAsk(
+  ask,
+  words => {
+    $('saved').textContent = words
+  },
+  () => {
+    prepare($('mine'))
+    $('to-wall').hidden = true
+    $('streak').hidden = true
+  },
+)
 $('to-wall').addEventListener('click', ev =>
   requestExpandedMode(ev, 'wall', {title: "Today's wall"}),
+)
+$('login').addEventListener('click', () => showLoginPrompt())
+$('to-today').addEventListener('click', () => {
+  if (today) navigateToPost(today)
+})
+$('share').addEventListener(
+  'click',
+  () =>
+    void showShareSheet({
+      title: `Restoration: ${painting.title}`,
+      text: `I had 20 seconds to repaint the missing patch of ${painting.known}'s ${painting.title}. Your turn.`,
+    }),
 )

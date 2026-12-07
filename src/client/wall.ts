@@ -1,6 +1,7 @@
 import {requestExpandedMode} from '@devvit/web/client'
 import {Endpoint, type WallRsp} from '../shared/api.ts'
 import {thisPainting} from './draw.ts'
+import {eraseOnAsk, quietAsk} from './erase.ts'
 import {call, fetchState} from './fetch.ts'
 import {oneRepair} from './one.ts'
 import {count, overflows, pin} from './prints.ts'
@@ -12,7 +13,7 @@ const $ = <T extends HTMLElement>(id: string): T =>
 const painting = thisPainting()
 const state = await fetchState()
 const player = state?.player
-const painted = Array.isArray(state?.repair)
+let painted = Array.isArray(state?.repair)
 let moderator = false
 let shown = 0
 let scrolls = false
@@ -66,6 +67,12 @@ async function load(from: number): Promise<void> {
   document.body.classList.toggle('long', scrolls)
 }
 
+async function reload(): Promise<void> {
+  $('board').replaceChildren()
+  shown = 0
+  await load(0)
+}
+
 function dress(page: WallRsp): boolean {
   const others = page.total - (painted ? 1 : 0)
   const few = others < 2
@@ -99,15 +106,26 @@ const openOne = oneRepair({
   moderator: () => moderator,
   wall: $('wall'),
   back: () => document.body.classList.toggle('long', scrolls),
-  removed: async () => {
-    $('board').replaceChildren()
-    shown = 0
-    await load(0)
-  },
+  removed: reload,
 })
 
 $('judge').addEventListener('click', ev =>
   requestExpandedMode(ev, 'judge', {title: 'Which is closer?'}),
 )
+
+if (player) {
+  $('forget').hidden = false
+  eraseOnAsk(
+    quietAsk(),
+    words => {
+      $('forget-words').hidden = false
+      $('forget-words').textContent = words
+    },
+    async () => {
+      painted = false
+      await reload()
+    },
+  )
+}
 
 await load(0)
