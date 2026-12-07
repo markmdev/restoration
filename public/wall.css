@@ -430,6 +430,7 @@ button.pin {
 }
 .nobody:not([hidden]) {
   display: grid;
+  align-content: start;
   gap: 14px;
   justify-items: start;
   margin-top: 18px;

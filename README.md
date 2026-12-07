@@ -15,10 +15,10 @@ It runs inside a Reddit post, built on [Devvit Web](https://developers.reddit.co
 2. **Twenty seconds.** The larger view zooms in on the hole and the painting around it. Pick a colour from the
    painting's own palette and one of two brushes. The clock starts on your first touch of the painting, not before,
    so choosing colours is free. Before you start, it says where your repair will go and under which name.
-3. **The reveal.** When time is up, your repair sits alone for a beat, then the real patch fades in beside it: *Yours
-   vs. van Gogh's*. There's no score from a formula. Other people's eyes decide.
+3. **The reveal.** When time is up, your repair sits alone for a beat, then the real patch fades in beside it: _Yours
+   vs. van Gogh's_. There's no score from a formula. Other people's eyes decide.
 4. **The result card.** If you're logged in, your repair is saved to today's wall under your Reddit name, and the card
-   shows your streak (*Day 3 in a row*), **See the wall**, **Share**, and when the next painting arrives. You can
+   shows your streak (_Day 3 in a row_), **See the wall**, **Share**, and when the next painting arrives. You can
    delete your repair, or erase everything the game keeps about you, from small links underneath. If you're logged
    out, nothing is saved: the card offers **Log in to Reddit** and, when others have played, **See today's wall**.
 5. **Today's wall.** Every repair of today's painting, each credited to its painter's u/ name. Open one to see it
@@ -27,9 +27,9 @@ It runs inside a Reddit post, built on [Devvit Web](https://developers.reddit.co
    Names are hidden while judging, and you're never shown your own repair or a pair you've judged. **Skip** shows only
    when there's another pair to go to.
 7. **The next day.** At 13:00 UTC the next painting is posted and the previous one closes: no new repairs or votes.
-   Today's card links **Yesterday's wall**, with your place on it (*Yesterday: 5th of 37*). That wall shows the top
+   Today's card links **Yesterday's wall**, with your place on it (_Yesterday: 5th of 37_). That wall shows the top
    three as the biggest prints, the real patch, where yours came, and the rest in order.
-8. **Closed posts.** An older post's card says how it ended for you (*Yours finished 8th of 25*), links its final wall,
+8. **Closed posts.** An older post's card says how it ended for you (_Yours finished 8th of 25_), links its final wall,
    and takes you to today's painting.
 
 One repair per player per post. Deleting your repair doesn't give you a second go at that post, since you've seen the
@@ -42,7 +42,22 @@ collection](https://www.metmuseum.org/about-the-met/policies-and-documents/open-
 painting that has never been posted, in the order below; once every painting has been posted, the one posted longest
 ago comes back.
 
-PAINTING_TABLE
+|   # | Painting                                          | Painter                  | Year          | The missing patch                                                            | Met object                                                       |
+| --: | ------------------------------------------------- | ------------------------ | ------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+|   1 | _Under the Wave off Kanagawa_                     | Katsushika Hokusai       | about 1830–32 | Mount Fuji, between the waves                                                | [45434](https://www.metmuseum.org/art/collection/search/45434)   |
+|   2 | _Self-Portrait with a Straw Hat_                  | Vincent van Gogh         | 1887          | The painter's eye, under the hat brim                                        | [436532](https://www.metmuseum.org/art/collection/search/436532) |
+|   3 | _The Repast of the Lion_                          | Henri Rousseau           | about 1907    | The white sun above the jungle                                               | [438822](https://www.metmuseum.org/art/collection/search/438822) |
+|   4 | _Two Men Contemplating the Moon_                  | Caspar David Friedrich   | about 1825–30 | The moon between the trees                                                   | [438417](https://www.metmuseum.org/art/collection/search/438417) |
+|   5 | _Sudden Shower over Shin-Ōhashi Bridge and Atake_ | Utagawa Hiroshige        | 1857          | Three travellers under a straw umbrella and a rain cape, crossing the bridge | [55433](https://www.metmuseum.org/art/collection/search/55433)   |
+|   6 | _Manuel Osorio Manrique de Zuñiga_                | Francisco de Goya        | 1787–88       | The calico cat's face and amber eyes                                         | [436545](https://www.metmuseum.org/art/collection/search/436545) |
+|   7 | _Still Life with Apples and a Pot of Primroses_   | Paul Cézanne             | about 1890    | Three apples on the white cloth                                              | [435882](https://www.metmuseum.org/art/collection/search/435882) |
+|   8 | _Madame X (Virginie Amélie Avegno Gautreau)_      | John Singer Sargent      | 1883–84       | Madame X's profile: white face, red lips, auburn hair                        | [12127](https://www.metmuseum.org/art/collection/search/12127)   |
+|   9 | _The Gulf Stream_                                 | Winslow Homer            | 1899          | The shark's open jaws                                                        | [11122](https://www.metmuseum.org/art/collection/search/11122)   |
+|  10 | _Young Woman with a Water Pitcher_                | Johannes Vermeer         | about 1662    | Her face inside the white linen hood                                         | [437881](https://www.metmuseum.org/art/collection/search/437881) |
+|  11 | _Irises_                                          | Vincent van Gogh         | 1890          | A single blue iris, top of the bunch                                         | [436528](https://www.metmuseum.org/art/collection/search/436528) |
+|  12 | _Fur Traders Descending the Missouri_             | George Caleb Bingham     | 1845          | The black cat (or bear cub) on the canoe                                     | [10159](https://www.metmuseum.org/art/collection/search/10159)   |
+|  13 | _Boating_                                         | Édouard Manet            | 1874          | The straw boater and the moustache under it                                  | [436947](https://www.metmuseum.org/art/collection/search/436947) |
+|  14 | _The Harvesters_                                  | Pieter Bruegel the Elder | 1565          | A harvester asleep under the tree                                            | [435809](https://www.metmuseum.org/art/collection/search/435809) |
 
 Each patch is a square chosen by hand so it holds something with a shape to get right, and each palette is six to
 eight colours picked by hand from the paint around that square, spread from light to dark so they're easy to tell
