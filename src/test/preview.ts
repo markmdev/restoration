@@ -77,7 +77,7 @@ reddit.getUserById = (async (id: string) => ({
   username: id.slice(3),
 })) as unknown as typeof reddit.getUserById
 reddit.getNewPosts = (() => ({
-  all: async () => [],
+  async *[Symbol.asyncIterator]() {},
 })) as unknown as typeof reddit.getNewPosts
 reddit.getPostById = (async () => ({
   createdAt: new Date(Date.now() - 86_400_000),

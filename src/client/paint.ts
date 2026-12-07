@@ -4,7 +4,7 @@ import {
   showLoginPrompt,
   showShareSheet,
 } from '@devvit/web/client'
-import type {T3} from '@devvit/web/shared'
+import type {T2, T3} from '@devvit/web/shared'
 import {
   Endpoint,
   type OkRsp,
@@ -22,6 +22,7 @@ import {
 } from '../shared/repair.ts'
 import {colourName} from './colours.ts'
 import {paintRepair, paintStroke, place, prepare, thisPainting} from './draw.ts'
+import {eraseOnAsk, quietAsk} from './erase.ts'
 import {call, fetchState} from './fetch.ts'
 import {count} from './prints.ts'
 import {blob, crayon, tear} from './studio.ts'
@@ -47,7 +48,6 @@ let startedAt = 0
 let ready = false
 let over = false
 let today: T3 | undefined
-let onYes: (() => Promise<void>) | undefined
 
 $('versus').textContent = `${painting.known}'s`
 $('whose').textContent = `${painting.known}'s`
@@ -288,13 +288,7 @@ function showStreak(now: StateRsp): void {
   crayon($('streak'))
 }
 
-function ask(words: string, yes: string, then: () => Promise<void>): void {
-  $('quiet').hidden = true
-  $('sure').hidden = false
-  $('sure-words').textContent = words
-  $('yes').textContent = yes
-  onYes = then
-}
+const ask = quietAsk()
 
 $('again').addEventListener('click', () => void save())
 $('delete').addEventListener('click', () =>
@@ -302,45 +296,29 @@ $('delete').addEventListener('click', () =>
     "Delete it? You don't get a second go at this painting.",
     'Delete',
     async () => {
-      if (!state?.player) return
-      const req: RepairReq = {player: state.player}
+      const req: RepairReq = {player: state?.player as T2}
       if (!(await call<OkRsp>(Endpoint.DeleteRepair, req))) {
         $('saved').textContent = "Your repair didn't delete. Try again."
-        return
+        return false
       }
       $('to-wall').hidden = true
       $('streak').hidden = true
       reveal('deleted')
+      return true
     },
   ),
 )
-$('erase').addEventListener('click', () =>
-  ask(
-    'Erase everything this game keeps about you? Your repairs leave every wall, and your votes, reports and streak go too.',
-    'Erase it all',
-    async () => {
-      if (!(await call<OkRsp>(Endpoint.EraseMe, {}))) {
-        $('saved').textContent = "Your data didn't erase. Try again."
-        return
-      }
-      prepare($('mine'))
-      $('to-wall').hidden = true
-      $('streak').hidden = true
-      $('quiet').hidden = true
-      $('saved').textContent = 'Erased. The game keeps nothing about you now.'
-    },
-  ),
+eraseOnAsk(
+  ask,
+  words => {
+    $('saved').textContent = words
+  },
+  () => {
+    prepare($('mine'))
+    $('to-wall').hidden = true
+    $('streak').hidden = true
+  },
 )
-$('no').addEventListener('click', () => {
-  $('sure').hidden = true
-  $('quiet').hidden = false
-})
-$('yes').addEventListener('click', async () => {
-  const then = onYes
-  onYes = undefined
-  $('sure').hidden = true
-  await then?.()
-})
 $('to-wall').addEventListener('click', ev =>
   requestExpandedMode(ev, 'wall', {title: "Today's wall"}),
 )

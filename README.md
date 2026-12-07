@@ -95,13 +95,16 @@ painting, and the real patch.
 - **What's stored.** For each post: each repair's strokes keyed by the painter's Reddit id, the painter's name and when
   they painted, each vote (who voted, which pair, which won), and each report (which repair, who reported). For each
   player: their streak (the last post they repaired and the count).
-- **How long.** A post's data expires 30 days after it was first written; later players' writes don't extend it. A
-  streak expires 30 days after the player's last repair. Deleting a post deletes all of its data at once
-  (`onPostDelete`).
-- **Erase all my data.** On the result card, a logged-in player can erase everything the game keeps about them: their
-  repairs and name on every post the game made, the votes they cast and the votes on their repairs, the reports they
-  made and the reports on their repairs, and their streak. After erasing, the game no longer knows they've played
-  today's painting.
+- **How long.** All of a post's data expires together, 30 days after the post's first write: a vote or report made on
+  day 29 goes on day 30 with the rest. A streak expires 30 days after the player's last repair. Deleting a post deletes
+  all of its data at once, and ends any streak whose last day was that post (`onPostDelete`).
+- **Erase all my data.** On the result card, and at the foot of today's and yesterday's walls, a logged-in player can
+  erase everything the game keeps about them, whether they painted or only voted or reported: their repairs and name
+  on every post the game made, the votes they cast and the votes on their repairs, the reports they made and the
+  reports on their repairs, and their streak. The game keeps a list of the posts it made, and a post stays on it while
+  any of its data does. Posts made before that list existed are found by reading the subreddit's new posts back 40
+  days. If that read fails, erasing fails and says so, rather than reporting success. After erasing, the game no longer
+  knows they've played today's painting.
 
 ## Limits
 

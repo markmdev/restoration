@@ -1,6 +1,7 @@
 import {context, navigateToPost} from '@devvit/web/client'
 import {Endpoint, type Print, type StandingsRsp} from '../shared/api.ts'
 import {findPainting} from '../shared/paintings.ts'
+import {eraseOnAsk, quietAsk} from './erase.ts'
 import {call, fetchState} from './fetch.ts'
 import {oneRepair} from './one.ts'
 import {count, dayOf, overflows, pin, placeWords} from './prints.ts'
@@ -14,7 +15,8 @@ let colours: readonly string[] = []
 let scrolls = false
 let post: StandingsRsp['post'] | undefined
 let open: ((print: Print) => void) | undefined
-const closed = (await fetchState())?.closed
+const state = await fetchState()
+const closed = state?.closed
 const title = closed ? `${dayOf(closed.posted)}'s wall` : "Yesterday's wall"
 const heading = document.querySelector('h1') as HTMLElement
 heading.textContent = title
@@ -51,13 +53,20 @@ function yoursWords(page: StandingsRsp): void {
 
 function showNobody(): void {
   $('nobody').hidden = false
-  $('podium').remove()
+  document.getElementById('podium')?.remove()
   $('rest').hidden = true
-  const today = closed?.today
-  $('to-today').hidden = !today
-  $('to-today').addEventListener('click', () => {
-    if (today) navigateToPost(today)
-  })
+  $('to-today').hidden = !closed?.today
+}
+
+async function restart(): Promise<void> {
+  shown = 0
+  document.getElementById('podium')?.replaceChildren()
+  $('rest').replaceChildren()
+  $('rest').hidden = false
+  $('yours').hidden = true
+  $('yours').querySelector('.pin')?.remove()
+  $('yours-words').replaceChildren()
+  await load(0)
 }
 
 async function load(from: number): Promise<void> {
@@ -77,7 +86,7 @@ async function load(from: number): Promise<void> {
   if (from === 0) {
     const painting = findPainting(page.painting)
     colours = painting?.colours ?? []
-    open = oneRepair({
+    open ??= oneRepair({
       colours,
       player: context.userId,
       moderator: () => page.moderator,
@@ -147,6 +156,22 @@ async function load(from: number): Promise<void> {
     overflows($('order')) ||
     overflows(rest)
   document.body.classList.toggle('long', scrolls)
+}
+
+$('to-today').addEventListener('click', () => {
+  if (closed?.today) navigateToPost(closed.today)
+})
+
+if (state?.player) {
+  $('forget').hidden = false
+  eraseOnAsk(
+    quietAsk(),
+    words => {
+      $('forget-words').hidden = false
+      $('forget-words').textContent = words
+    },
+    restart,
+  )
 }
 
 await load(0)

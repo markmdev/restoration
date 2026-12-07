@@ -40,6 +40,7 @@ import {
   dbNextPostNumber,
   dbPainters,
   dbPostedPaintings,
+  dbPostHasData,
   dbRepairs,
   dbReportRepair,
   dbReports,
@@ -57,7 +58,7 @@ import {nextPainting, postedInRotation} from './schedule.ts'
 import {nextPair, pairKey, standings} from './wall.ts'
 
 const PAGE = 24
-const MADE_KEPT_MS = 40 * 24 * 60 * 60 * 1000
+const RECENT_MS = 40 * 24 * 60 * 60 * 1000
 
 type AnyRsp =
   | StateRsp
@@ -411,10 +412,15 @@ async function routeSaveRepair(req: SaveRepairReq): Promise<OkRsp> {
 async function routeEraseMe(): Promise<OkRsp> {
   const player = thisPlayer()
   const posts = new Set((await dbMadePosts()).keys())
-  const listed = await reddit
-    .getNewPosts({subredditName: context.subredditName, limit: 100})
-    .all()
-  for (const post of listed) posts.add(post.id)
+  const since = Date.now() - RECENT_MS
+  const listed = reddit.getNewPosts({
+    subredditName: context.subredditName,
+    pageSize: 100,
+  })
+  for await (const post of listed) {
+    if (post.createdAt.getTime() < since) break
+    posts.add(post.id)
+  }
   if (context.postId) posts.add(context.postId)
   const before = previousPost()?.post
   if (before) posts.add(before)
@@ -423,10 +429,10 @@ async function routeEraseMe(): Promise<OkRsp> {
 }
 
 async function rememberMadePost(t3: T3, at: number): Promise<void> {
-  const old = [...(await dbMadePosts())]
-    .filter(([, made]) => made < at - MADE_KEPT_MS)
-    .map(([made]) => made)
-  await dbForgetMadePosts(old)
+  const gone: T3[] = []
+  for (const [made, when] of await dbMadePosts())
+    if (when < at - RECENT_MS && !(await dbPostHasData(made))) gone.push(made)
+  await dbForgetMadePosts(gone)
   await dbAddMadePosts(new Map([[t3, at]]))
 }
 

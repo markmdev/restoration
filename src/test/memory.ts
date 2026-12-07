@@ -15,6 +15,20 @@ function exists(key: string): boolean {
   return hashes.has(key) || !!hashes.get(STRINGS)?.has(key)
 }
 
+function sweep(): void {
+  const now = Date.now() / 1000
+  for (const [key, at] of expiries) if (at <= now) forget(key)
+}
+
+/** Every key Redis would still hold now, hashes and strings alike. */
+export function liveKeys(): string[] {
+  sweep()
+  return [
+    ...[...hashes.keys()].filter(key => key !== STRINGS),
+    ...(hashes.get(STRINGS)?.keys() ?? []),
+  ]
+}
+
 function forget(key: string): void {
   hashes.delete(key)
   hashes.get(STRINGS)?.delete(key)
@@ -36,6 +50,7 @@ export function useMemoryRedis(): () => void {
     get: redis.get.bind(redis),
     set: redis.set.bind(redis),
     hDel: redis.hDel.bind(redis),
+    exists: redis.exists.bind(redis),
   }
   redis.hGet = async (key, field) => hashes.get(key)?.get(field)
   redis.hSet = async (key, fieldValues) => {
@@ -77,6 +92,16 @@ export function useMemoryRedis(): () => void {
     const now = Number(hashes.get(STRINGS)?.get(key) ?? 0) + value
     await redis.set(key, `${now}`)
     return now
+  }
+  redis.exists = async (...keys) => keys.filter(exists).length
+  for (const name of Object.keys(real) as (keyof typeof real)[]) {
+    const op = redis[name] as (...args: unknown[]) => Promise<unknown>
+    Object.assign(redis, {
+      [name]: (...args: unknown[]) => {
+        sweep()
+        return op(...args)
+      },
+    })
   }
   return () => void Object.assign(redis, real)
 }

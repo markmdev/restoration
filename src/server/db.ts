@@ -20,8 +20,26 @@ export type Painter = {name: string; at: number}
 export type PostRef = {post: T3; painting: string; gone?: true}
 export type Streak = {post: T3; days: number}
 
-async function keepFromFirstWrite(key: string): Promise<void> {
-  if ((await redis.expireTime(key)) < 0) await redis.expire(key, KEEP_SECONDS)
+const postKeys = (t3: T3): string[] => [
+  repairsKey(t3),
+  paintersKey(t3),
+  votesKey(t3),
+  reportsKey(t3),
+]
+
+async function keepWithPost(t3: T3, key: string): Promise<void> {
+  if ((await redis.expireTime(key)) >= 0) return
+  const now = Math.floor(Date.now() / 1000)
+  let until = now + KEEP_SECONDS
+  for (const other of postKeys(t3)) {
+    const at = await redis.expireTime(other)
+    if (at >= 0) until = Math.min(until, at)
+  }
+  await redis.expire(key, until - now)
+}
+
+export async function dbPostHasData(t3: T3): Promise<boolean> {
+  return (await redis.exists(...postKeys(t3))) > 0
 }
 
 export async function dbGetRepair(
@@ -42,9 +60,9 @@ export async function dbSaveRepair(
   const key = repairsKey(t3)
   const saved = await redis.hSetNX(key, player, JSON.stringify(repair))
   if (!saved) return false
-  await keepFromFirstWrite(key)
+  await keepWithPost(t3, key)
   await redis.hSet(paintersKey(t3), {[player]: JSON.stringify(painter)})
-  await keepFromFirstWrite(paintersKey(t3))
+  await keepWithPost(t3, paintersKey(t3))
   return true
 }
 
@@ -78,7 +96,7 @@ export async function dbSaveVote(t3: T3, vote: Vote): Promise<boolean> {
   const key = votesKey(t3)
   const field = `${vote.voter}:${pairKey(vote.a, vote.b)}`
   const saved = await redis.hSetNX(key, field, vote.winner)
-  if (saved) await keepFromFirstWrite(key)
+  if (saved) await keepWithPost(t3, key)
   return saved === 1
 }
 
@@ -104,7 +122,7 @@ export async function dbReportRepair(
 ): Promise<void> {
   const key = reportsKey(t3)
   await redis.hSet(key, {[`${player}:${reporter}`]: '1'})
-  await keepFromFirstWrite(key)
+  await keepWithPost(t3, key)
 }
 
 export async function dbReports(t3: T3): Promise<Map<T2, number>> {
@@ -118,7 +136,10 @@ export async function dbReports(t3: T3): Promise<Map<T2, number>> {
 }
 
 export async function dbDeletePost(t3: T3): Promise<void> {
-  await redis.del(repairsKey(t3), reportsKey(t3), paintersKey(t3), votesKey(t3))
+  for (const player of Object.keys(await redis.hGetAll(repairsKey(t3))))
+    if ((await dbStreak(player as T2))?.post === t3)
+      await redis.del(streakKey(player as T2))
+  await redis.del(...postKeys(t3))
 }
 
 /** How many posts this subreddit has had before this one. */

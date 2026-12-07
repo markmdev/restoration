@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import type {AddressInfo, Server} from 'node:net'
-import {after, before, beforeEach, test} from 'node:test'
+import {after, before, beforeEach, type TestContext, test} from 'node:test'
 import {type Context, reddit, runWithContext} from '@devvit/web/server'
 import {
   Endpoint,
@@ -12,7 +12,13 @@ import {
 } from '../shared/api.ts'
 import {paintings} from '../shared/paintings.ts'
 import type {Repair} from '../shared/repair.ts'
-import {clearMemory, expiries, hashes, useMemoryRedis} from '../test/memory.ts'
+import {
+  clearMemory,
+  expiries,
+  hashes,
+  liveKeys,
+  useMemoryRedis,
+} from '../test/memory.ts'
 import {onReq} from './server.ts'
 
 const PAINTER = 't2_painter'
@@ -35,7 +41,11 @@ const submit = reddit.submitCustomPost.bind(reddit)
 const postById = reddit.getPostById.bind(reddit)
 const newPosts = reddit.getNewPosts.bind(reddit)
 const submitted: {painting: string; previous?: {post: string}}[] = []
-let listed: string[] = []
+type Listed = {id: string; createdAt: Date}
+let listed: Listed[] = []
+let listingFails = false
+let madeId = 't3_today'
+const DAY_MS = 24 * 60 * 60 * 1000
 const POSTED = new Date('2026-11-27T13:00:04Z')
 let realRedis: () => void
 
@@ -49,13 +59,22 @@ before(async () => {
   }) => {
     submitted.push(opts.postData)
     return {
-      id: 't3_today',
+      id: madeId,
       url: 'https://www.reddit.com/r/restoration_dev/comments/today/',
     }
   }) as unknown as typeof reddit.submitCustomPost
-  reddit.getNewPosts = (() => ({
-    all: async () => listed.map(id => ({id, createdAt: POSTED})),
-  })) as unknown as typeof reddit.getNewPosts
+  reddit.getNewPosts = ((opts: {limit?: number}) => {
+    const shown = (): Listed[] => {
+      if (listingFails) throw new Error('Reddit is down')
+      return listed.slice(0, opts.limit ?? Number.POSITIVE_INFINITY)
+    }
+    return {
+      all: async () => shown(),
+      async *[Symbol.asyncIterator]() {
+        yield* shown()
+      },
+    }
+  }) as unknown as typeof reddit.getNewPosts
   reddit.getPostById = (async () => ({
     createdAt: POSTED,
   })) as unknown as typeof reddit.getPostById
@@ -102,6 +121,8 @@ beforeEach(() => {
   clearMemory()
   submitted.length = 0
   listed = []
+  listingFails = false
+  madeId = 't3_today'
 })
 
 type On = {post?: string; previous?: string}
@@ -526,16 +547,15 @@ test('a subreddit that had the first four paintings in turn gets every other pai
   assert.deepEqual(await postDaily(4), [ids[1], ids[2], ids[3], ids[0]])
 })
 
-test("a post's data keeps the 30 days from its first write, whoever writes later", async () => {
+test("a post's data goes 30 days after the post's first write, whoever writes it and whenever", async () => {
   const before = Math.floor(Date.now() / 1000)
   assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
-  assert.equal(await post(Endpoint.ReportRepair, MOD, {player: PAINTER}), 200)
   const thirtyDays = 30 * 24 * 60 * 60
-  for (const key of ['repairs:t3_post', 'painters:t3_post', 'reports:t3_post'])
+  for (const key of ['repairs:t3_post', 'painters:t3_post'])
     assert.ok((expiries.get(key) as number) >= before + thirtyDays, key)
 
-  const first = 1_000
-  for (const key of ['repairs:t3_post', 'painters:t3_post', 'reports:t3_post'])
+  const first = before + 1_000
+  for (const key of ['repairs:t3_post', 'painters:t3_post'])
     expiries.set(key, first)
   assert.equal(await post(Endpoint.SaveRepair, OTHER, {strokes: REPAIR}), 200)
   assert.equal(await post(Endpoint.SaveRepair, MOD, {strokes: REPAIR}), 200)
@@ -548,13 +568,10 @@ test("a post's data keeps the 30 days from its first write, whoever writes later
     }),
     200,
   )
-  const votesKept = expiries.get('votes:t3_post') as number
-  expiries.set('votes:t3_post', first)
   assert.equal(
     await post(Endpoint.Vote, 't2_voter', {a: PAINTER, b: MOD, winner: MOD}),
     200,
   )
-  assert.ok(votesKept >= before + thirtyDays)
   for (const key of [
     'repairs:t3_post',
     'painters:t3_post',
@@ -562,6 +579,77 @@ test("a post's data keeps the 30 days from its first write, whoever writes later
     'votes:t3_post',
   ])
     assert.equal(expiries.get(key), first, key)
+})
+
+function postData(t3: string): string[] {
+  return liveKeys().filter(key => key.endsWith(`:${t3}`))
+}
+
+async function daily(id: string): Promise<void> {
+  madeId = id
+  assert.equal(await post(Endpoint.OnDailyPost, undefined, {}), 200)
+}
+
+test('a report made on the last days of a post goes with the rest of its data, before the post leaves the list erasing works from', async (t: TestContext) => {
+  const start = Date.UTC(2026, 10, 1, 13)
+  t.mock.timers.enable({apis: ['Date'], now: start})
+  await daily('t3_day0')
+  assert.equal(
+    await post(
+      Endpoint.SaveRepair,
+      PAINTER,
+      {strokes: REPAIR},
+      {post: 't3_day0'},
+    ),
+    200,
+  )
+  t.mock.timers.setTime(start + 29 * DAY_MS)
+  assert.equal(
+    await post(
+      Endpoint.ReportRepair,
+      OTHER,
+      {player: PAINTER},
+      {post: 't3_day0'},
+    ),
+    200,
+  )
+  assert.equal(expiries.get('reports:t3_day0'), expiries.get('repairs:t3_day0'))
+  t.mock.timers.setTime(start + 41 * DAY_MS)
+  await daily('t3_day41')
+  const made = hashes.get('posts:made')
+  for (const key of postData('t3_day0'))
+    assert.ok(made?.has('t3_day0'), `${key} outlived its post on the list`)
+})
+
+test('a post whose data is still kept stays on the list erasing works from, however old it is', async (t: TestContext) => {
+  const start = Date.UTC(2026, 10, 1, 13)
+  t.mock.timers.enable({apis: ['Date'], now: start})
+  await daily('t3_day0')
+  t.mock.timers.setTime(start + 35 * DAY_MS)
+  assert.equal(
+    await post(
+      Endpoint.SaveRepair,
+      PAINTER,
+      {strokes: REPAIR},
+      {post: 't3_day0'},
+    ),
+    200,
+  )
+  t.mock.timers.setTime(start + 41 * DAY_MS)
+  await daily('t3_day41')
+  t.mock.timers.setTime(start + 42 * DAY_MS)
+  await daily('t3_day42')
+  assert.equal(
+    await post(
+      Endpoint.EraseMe,
+      PAINTER,
+      {},
+      {post: 't3_day42', previous: 't3_day41'},
+    ),
+    200,
+  )
+  assert.equal(hashes.get('repairs:t3_day0')?.has(PAINTER) ?? false, false)
+  assert.equal(hashes.get('painters:t3_day0')?.has(PAINTER) ?? false, false)
 })
 
 test('a streak counts posts repaired one after another, and starts again after a missed day', async () => {
@@ -648,7 +736,7 @@ test("erasing a player's data removes their repairs, names, votes, reports and s
     200,
   )
   hashes.set('posts:made', new Map([['t3_made', `${Date.now()}`]]))
-  listed = ['t3_listed']
+  listed = [{id: 't3_listed', createdAt: new Date()}]
 
   assert.equal(await post(Endpoint.EraseMe, undefined, {}, today), 401)
   assert.equal(await post(Endpoint.EraseMe, PAINTER, {}, today), 200)
@@ -678,4 +766,55 @@ test("erasing a player's data removes their repairs, names, votes, reports and s
   )
   assert.deepEqual((await state(PAINTER, today)).repair, undefined)
   assert.equal((await state(OTHER, today)).streak, 2)
+})
+
+test('erasing reaches a post made before the game listed its own posts, however far down the subreddit it is', async () => {
+  for (const player of [PAINTER, OTHER])
+    assert.equal(
+      await post(
+        Endpoint.SaveRepair,
+        player,
+        {strokes: REPAIR},
+        {post: 't3_old'},
+      ),
+      200,
+    )
+  listed = Array.from({length: 250}, (_, i) => ({
+    id: i === 160 ? 't3_old' : `t3_n${i}`,
+    createdAt: new Date(Date.now() - i * 3 * 60 * 60 * 1000),
+  }))
+  assert.equal(
+    await post(Endpoint.EraseMe, PAINTER, {}, {post: 't3_post'}),
+    200,
+  )
+  assert.deepEqual([...(hashes.get('repairs:t3_old')?.keys() ?? [])], [OTHER])
+  assert.deepEqual([...(hashes.get('painters:t3_old')?.keys() ?? [])], [OTHER])
+})
+
+test("when the subreddit's posts can't be read, erasing fails and says so", async () => {
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  listingFails = true
+  const status = await post(Endpoint.EraseMe, PAINTER, {})
+  assert.ok(status >= 500, `${status}`)
+  assert.ok(hashes.get('repairs:t3_post')?.has(PAINTER))
+})
+
+test('deleting a post ends the streaks it was the last day of, and leaves the rest', async () => {
+  const day1 = {post: 't3_day1'}
+  const day2 = {post: 't3_day2', previous: 't3_day1'}
+  for (const [player, on] of [
+    [PAINTER, day1],
+    [PAINTER, day2],
+    [OTHER, day1],
+  ] as const)
+    assert.equal(
+      await post(Endpoint.SaveRepair, player, {strokes: REPAIR}, on),
+      200,
+    )
+  assert.equal(
+    await post(Endpoint.OnPostDelete, undefined, {postId: 't3_day1'}),
+    200,
+  )
+  assert.equal(hashes.get('strings')?.has(`streak:${OTHER}`), false)
+  assert.equal((await state(PAINTER, day2)).streak, 2)
 })
