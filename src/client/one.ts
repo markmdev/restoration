@@ -42,7 +42,7 @@ export function oneRepair(on: OneRepair): (print: Print) => void {
     const done = await call<OkRsp>(Endpoint.ReportRepair, req(reported))
     if (opened !== reported) return
     $('ask-words').textContent = done
-      ? "Reported. The subreddit's moderators will look at it."
+      ? 'Reported. Moderators see reports on the wall.'
       : "The report didn't go through. Try again."
     if (done) {
       $('report').hidden = true

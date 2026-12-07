@@ -19,6 +19,7 @@ const CLOSED = 'This wall is closed, so it takes no new votes.'
 let pair: PairRsp['pair']
 let judged = 0
 let shown = 0
+let onlyPair = false
 
 for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 for (const img of document.querySelectorAll<HTMLImageElement>('.real-patch')) {
@@ -29,9 +30,10 @@ for (const name of document.querySelectorAll('.real-name'))
   name.textContent = `${painting.known}'s`
 
 function judgedWords(): string {
-  return judged
+  const words = judged
     ? `You've judged ${count(judged, 'pair', 'pairs')} today`
     : 'Your first pair today'
+  return onlyPair ? `${words} · the only pair left` : words
 }
 
 function finish(words: string): void {
@@ -58,6 +60,7 @@ async function next(skip?: string): Promise<void> {
     return
   }
   judged = got.judged
+  onlyPair = got.pair !== undefined && !got.another
   $('judged').textContent = judgedWords()
   pair = got.pair
   if (!pair) {
@@ -69,7 +72,7 @@ async function next(skip?: string): Promise<void> {
     )
     return
   }
-  $('skip').hidden = false
+  $('skip').hidden = onlyPair
   const two = $('two')
   two.replaceChildren()
   for (const print of pair) {
@@ -106,11 +109,12 @@ async function vote(chosen: HTMLElement, winner: string): Promise<void> {
   if (!counted) {
     chosen.classList.remove('chosen')
     pick.textContent = 'This one'
-    $('skip').hidden = false
+    $('skip').hidden = onlyPair
     $('judged').textContent = "That vote didn't count. Try again."
     return
   }
   judged++
+  onlyPair = false
   $('judged').textContent = judgedWords()
   $('next').hidden = false
 }

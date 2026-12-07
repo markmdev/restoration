@@ -110,6 +110,20 @@ button.pin {
   border-radius: 12px;
   rotate: -6deg;
 }
+.pin .flag {
+  position: absolute;
+  right: -6px;
+  top: 10px;
+  z-index: 4;
+  --fill: var(--tomato);
+  color: var(--white);
+  font:
+    800 13px / 1 'Shantell Sans',
+    sans-serif;
+  padding: 5px 9px 6px;
+  border-radius: 12px;
+  rotate: 4deg;
+}
 .board .empty {
   grid-column: 2 / -1;
   align-self: center;
@@ -358,8 +372,72 @@ button.pin {
     800 18px / 1.1 'Shantell Sans',
     sans-serif;
 }
+.order:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 14px;
+}
+.order header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.order .podium {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.order .nobody {
+  grid-column: 1;
+  grid-row: 2;
+}
+.order .tally,
+.order .yours {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: center;
+}
+.order .rest {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
 .realref {
-  display: none;
+  grid-column: 2;
+  grid-row: 3;
+  align-self: center;
+  width: 76px;
+  margin-top: 14px;
+  position: relative;
+  rotate: -3deg;
+}
+.order .realref .print {
+  padding: 4px 4px 6px;
+}
+.order .realref .tape {
+  width: 40px;
+  height: 15px;
+  left: 50%;
+  margin-left: -20px;
+  top: -8px;
+}
+.order .realref .note {
+  display: block;
+  text-align: center;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.order:has(.nobody:not([hidden])) .realref {
+  grid-row: 2;
+}
+.nobody:not([hidden]) {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 18px;
+}
+.nobody p {
+  font:
+    800 22px / 1.15 'Shantell Sans',
+    sans-serif;
 }
 
 .one {
@@ -522,74 +600,73 @@ body.long main > section:not([hidden]) {
     grid-column: 1 / -1;
   }
   .order:not([hidden]) {
-    display: grid;
-    grid-template-columns: 300px 1fr;
-    grid-template-rows: auto 1fr;
-    gap: 0 22px;
+    grid-template-columns: minmax(0, 1fr) 270px;
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0 28px;
     padding-bottom: 0;
-  }
-  .order header {
-    grid-column: 1 / -1;
   }
   .order .podium {
     grid-column: 1;
-    grid-row: 2;
-    align-self: start;
-    padding-top: 40px;
+    grid-row: 2 / 4;
+    width: min(100%, 860px);
+    justify-self: center;
+    grid-template-columns:
+      minmax(0, 0.82fr)
+      minmax(0, 1fr)
+      minmax(0, 0.82fr);
+    gap: 40px;
+    padding: 34px 10px 4px;
   }
-  .order .rest {
-    grid-column: 2;
-    grid-row: 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-top: 14px;
+  .order .podium .place {
+    width: 46px;
+    height: 46px;
+    font-size: 17px;
+    left: -12px;
+    top: -16px;
+  }
+  .order .podium .who {
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .podium .pin .tape {
+    width: 74px;
+    height: 24px;
+    margin-left: -37px;
+    top: -12px;
+  }
+  .order .nobody {
+    grid-column: 1;
   }
   .order .tally,
   .order .yours {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: start;
-    margin-top: 210px;
-  }
-  .long .order {
-    grid-template-rows: auto auto auto 1fr;
-  }
-  .long .order .rest {
-    grid-row: 2 / 5;
-  }
-  .long .order .tally,
-  .long .order .yours {
-    grid-row: 3;
-    margin-top: 16px;
-  }
-  .realref {
-    display: block;
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 2;
     align-self: end;
-    justify-self: center;
-    width: 130px;
-    margin-bottom: 30px;
-    position: relative;
-    rotate: -3deg;
   }
-  .long .realref {
+  .order .rest {
     grid-row: 4;
-    align-self: start;
-    margin-top: 24px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin-top: 26px;
   }
-  .realref .print {
+  .realref {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    justify-self: center;
+    width: 140px;
+    margin: 26px 0 0;
+  }
+  .order .realref .print {
     padding: 6px 6px 8px;
   }
-  .realref .tape {
+  .order .realref .tape {
     width: 50px;
     height: 18px;
-    left: 50%;
     margin-left: -25px;
     top: -9px;
   }
-  .realref .note {
-    display: block;
-    text-align: center;
+  .order .realref .note {
     margin-top: 6px;
+    font-size: 15px;
   }
 }

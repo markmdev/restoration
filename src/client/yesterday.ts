@@ -1,4 +1,4 @@
-import {context} from '@devvit/web/client'
+import {context, navigateToPost} from '@devvit/web/client'
 import {Endpoint, type Print, type StandingsRsp} from '../shared/api.ts'
 import {findPainting} from '../shared/paintings.ts'
 import {call, fetchState} from './fetch.ts'
@@ -24,7 +24,7 @@ for (const cut of document.querySelectorAll<HTMLElement>('.cut')) crayon(cut)
 function yoursWords(page: StandingsRsp): void {
   const yours = page.yours
   if (!yours) {
-    $('tally').hidden = false
+    $('tally').hidden = page.placed.length === 0
     return
   }
   const box = $('yours')
@@ -47,6 +47,17 @@ function yoursWords(page: StandingsRsp): void {
         ? ', level with one other'
         : `, level with ${yours.level.toLocaleString('en-US')} others`
   words.append(head, `of ${page.repairs.toLocaleString('en-US')}${others}.`)
+}
+
+function showNobody(): void {
+  $('nobody').hidden = false
+  $('podium').remove()
+  $('rest').hidden = true
+  const today = closed?.today
+  $('to-today').hidden = !today
+  $('to-today').addEventListener('click', () => {
+    if (today) navigateToPost(today)
+  })
 }
 
 async function load(from: number): Promise<void> {
@@ -83,6 +94,7 @@ async function load(from: number): Promise<void> {
       $('real-name').textContent = `${painting.known}'s`
     }
     yoursWords(page)
+    if (page.repairs === 0) showNobody()
   }
   for (const placed of page.placed) {
     const el = pin(placed, colours, shown, {
@@ -128,7 +140,7 @@ async function load(from: number): Promise<void> {
     rest.append(more)
     crayon(button)
   }
-  if (!rest.children.length) rest.hidden = true
+  if (!rest.querySelector('.pin')) rest.hidden = true
   scrolls =
     scrolls ||
     page.next !== undefined ||

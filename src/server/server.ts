@@ -29,25 +29,35 @@ import {findPainting, type Painting, paintings} from '../shared/paintings.ts'
 import type {Repair} from '../shared/repair.ts'
 import {readRepair} from '../shared/repair.ts'
 import {
+  dbAddMadePosts,
   dbDeletePost,
   dbDeleteRepair,
+  dbErasePlayer,
+  dbForgetMadePosts,
   dbGetRepair,
   dbLastPost,
+  dbMadePosts,
   dbNextPostNumber,
   dbPainters,
+  dbPostedPaintings,
   dbRepairs,
   dbReportRepair,
   dbReports,
   dbSaveRepair,
   dbSaveVote,
   dbSetLastPost,
+  dbSetPosted,
+  dbSetStreak,
+  dbStreak,
   dbVotes,
   type Painter,
   type PostRef,
 } from './db.ts'
-import {nextPair, standings} from './wall.ts'
+import {nextPainting, postedInRotation} from './schedule.ts'
+import {nextPair, pairKey, standings} from './wall.ts'
 
 const PAGE = 24
+const MADE_KEPT_MS = 40 * 24 * 60 * 60 * 1000
 
 type AnyRsp =
   | StateRsp
@@ -127,6 +137,9 @@ async function route(
     case Endpoint.Standings:
       rsp = await routeStandings(from)
       break
+    case Endpoint.EraseMe:
+      rsp = await routeEraseMe()
+      break
     case Endpoint.OnMenuNewPost:
       rsp = await routeMenuNewPost()
       break
@@ -179,12 +192,15 @@ async function routeState(): Promise<StateRsp> {
   const player = context.userId
   const repair = player && (await dbGetRepair(t3, player))
   const wall = (await dbRepairs(t3)).size
+  const streak = player && (await dbStreak(player))
   const yesterday = await yesterdayOf(player)
   const closed = await closedOf(t3, player)
   return {
     ...(player && {player}),
+    ...(player && context.username && {name: context.username}),
     ...(repair && {repair}),
     wall,
+    ...(streak && streak.post === t3 && {streak: streak.days}),
     ...(yesterday && {yesterday}),
     ...(closed && {closed}),
   }
@@ -292,11 +308,13 @@ async function routePair(skip: string | undefined): Promise<PairRsp> {
     nextPair(players, voter, votes, Math.random, skip) ??
     nextPair(players, voter, votes)
   if (!pair) return {judged}
+  const another =
+    nextPair(players, voter, votes, Math.random, pairKey(...pair)) !== undefined
   const [a, b] = pair.map(player => ({
     player,
     repair: repairs.get(player) as Repair,
   })) as [Omit<Print, 'name'>, Omit<Print, 'name'>]
-  return {pair: [a, b], judged}
+  return {pair: [a, b], another, judged}
 }
 
 async function routeVote(req: VoteReq): Promise<OkRsp> {
@@ -383,7 +401,33 @@ async function routeSaveRepair(req: SaveRepairReq): Promise<OkRsp> {
   const painter: Painter = {name: context.username ?? '', at: Date.now()}
   if (!(await dbSaveRepair(t3, player, repair, painter)))
     throw new Refused(409, 'you have repaired this one')
+  const before = previousPost()?.post
+  const streak = await dbStreak(player)
+  const days = before && streak?.post === before ? streak.days + 1 : 1
+  await dbSetStreak(player, {post: t3, days})
   return {ok: true}
+}
+
+async function routeEraseMe(): Promise<OkRsp> {
+  const player = thisPlayer()
+  const posts = new Set((await dbMadePosts()).keys())
+  const listed = await reddit
+    .getNewPosts({subredditName: context.subredditName, limit: 100})
+    .all()
+  for (const post of listed) posts.add(post.id)
+  if (context.postId) posts.add(context.postId)
+  const before = previousPost()?.post
+  if (before) posts.add(before)
+  await dbErasePlayer(player, posts)
+  return {ok: true}
+}
+
+async function rememberMadePost(t3: T3, at: number): Promise<void> {
+  const old = [...(await dbMadePosts())]
+    .filter(([, made]) => made < at - MADE_KEPT_MS)
+    .map(([made]) => made)
+  await dbForgetMadePosts(old)
+  await dbAddMadePosts(new Map([[t3, at]]))
 }
 
 function repairPost(req: RepairReq): T3 {
@@ -425,10 +469,16 @@ async function routeMenuNewPost(): Promise<UiResponse> {
   return {navigateTo: post.url}
 }
 
-/** The next painting on the list, as a post of its own. */
+/** The painting posted longest ago, or never, as a post of its own. */
 async function submitPost(): Promise<{url: string}> {
   const number = await dbNextPostNumber()
-  const painting = paintings[number % paintings.length] as Painting
+  const catalogue = paintings.map(painting => painting.id)
+  let posted = await dbPostedPaintings()
+  if (!posted.size && number) {
+    posted = postedInRotation(catalogue, number)
+    await dbSetPosted(posted)
+  }
+  const painting = findPainting(nextPainting(catalogue, posted)) as Painting
   const newest = await dbLastPost()
   const previous = newest &&
     !newest.gone && {post: newest.post, painting: newest.painting}
@@ -436,7 +486,10 @@ async function submitPost(): Promise<{url: string}> {
     title: `Restoration: ${painting.title}, ${painting.painter}, ${painting.year}`,
     postData: {painting: painting.id, ...(previous && {previous})},
   })
+  const now = Date.now()
   await dbSetLastPost({post: post.id, painting: painting.id})
+  await dbSetPosted(new Map([[painting.id, now]]))
+  await rememberMadePost(post.id, now)
   return post
 }
 
@@ -445,6 +498,7 @@ async function routePostDelete(
 ): Promise<TriggerResponse> {
   const t3 = req.postId as T3
   await dbDeletePost(t3)
+  await dbForgetMadePosts([t3])
   const newest = await dbLastPost()
   if (newest?.post === t3) await dbSetLastPost({...newest, gone: true})
   return {}

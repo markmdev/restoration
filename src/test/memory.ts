@@ -2,8 +2,25 @@ import {redis} from '@devvit/web/server'
 
 /** What the stand-in Redis holds: each hash by its key. */
 export const hashes = new Map<string, Map<string, string>>()
-let posts = 0
+/** When each key expires, in seconds since 1970, for keys that do. */
+export const expiries = new Map<string, number>()
 const STRINGS = 'strings'
+
+export function clearMemory(): void {
+  hashes.clear()
+  expiries.clear()
+}
+
+function exists(key: string): boolean {
+  return hashes.has(key) || !!hashes.get(STRINGS)?.has(key)
+}
+
+function forget(key: string): void {
+  hashes.delete(key)
+  hashes.get(STRINGS)?.delete(key)
+  if (hashes.get(STRINGS)?.size === 0) hashes.delete(STRINGS)
+  expiries.delete(key)
+}
 
 /** Swaps the Redis calls the server makes for ones kept in memory. Returns the way back. */
 export function useMemoryRedis(): () => void {
@@ -13,6 +30,7 @@ export function useMemoryRedis(): () => void {
     hSetNX: redis.hSetNX.bind(redis),
     del: redis.del.bind(redis),
     expire: redis.expire.bind(redis),
+    expireTime: redis.expireTime.bind(redis),
     incrBy: redis.incrBy.bind(redis),
     hGetAll: redis.hGetAll.bind(redis),
     get: redis.get.bind(redis),
@@ -33,27 +51,32 @@ export function useMemoryRedis(): () => void {
     return 1
   }
   redis.del = async (...keys) => {
-    for (const key of keys) hashes.delete(key)
+    for (const key of keys) forget(key)
   }
-  redis.expire = async () => {}
+  redis.expire = async (key, seconds) => {
+    if (exists(key)) expiries.set(key, Math.floor(Date.now() / 1000) + seconds)
+  }
+  redis.expireTime = async key => (exists(key) ? (expiries.get(key) ?? -1) : -2)
   redis.hGetAll = async key => Object.fromEntries(hashes.get(key) ?? [])
   redis.get = async key => hashes.get(STRINGS)?.get(key)
   redis.set = async (key, value) => {
     const strings = hashes.get(STRINGS) ?? new Map<string, string>()
     hashes.set(STRINGS, strings)
     strings.set(key, value)
+    expiries.delete(key)
     return 'OK'
   }
   redis.hDel = async (key, fields) => {
     const hash = hashes.get(key)
     let gone = 0
     for (const field of fields) if (hash?.delete(field)) gone++
-    if (hash?.size === 0) hashes.delete(key)
+    if (hash?.size === 0) forget(key)
     return gone
   }
-  redis.incrBy = async (_key, value) => {
-    posts += value
-    return posts
+  redis.incrBy = async (key, value) => {
+    const now = Number(hashes.get(STRINGS)?.get(key) ?? 0) + value
+    await redis.set(key, `${now}`)
+    return now
   }
   return () => void Object.assign(redis, real)
 }

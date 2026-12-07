@@ -7,9 +7,12 @@ export type ErrorRsp = {error: string; status: number}
 export type StateRsp = {
   /** The player's id, when logged in. A repair is named by its painter's id. */
   player?: T2
+  name?: string
   /** The player's repair of this painting, or 'deleted' once they removed it. */
   repair?: Repair | 'deleted'
   wall: number
+  /** Posts in a row the player has repaired, ending with this one. */
+  streak?: number
   yesterday?: Yesterday
   closed?: Closed
 }
@@ -40,6 +43,8 @@ export type WallRsp = {
 }
 export type PairRsp = {
   pair?: [Omit<Print, 'name'>, Omit<Print, 'name'>]
+  /** Whether skipping this pair would show a different one. */
+  another?: boolean
   judged: number
 }
 export type VoteReq = {a: T2; b: T2; winner: T2}
@@ -71,6 +76,7 @@ export const Endpoint = {
   Pair: 'api/pair',
   Vote: 'api/vote',
   Standings: 'api/standings',
+  EraseMe: 'api/me/erase',
   OnAppInstall: 'internal/on/app/install',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnPostDelete: 'internal/on/post/delete',
@@ -86,6 +92,7 @@ export const EndpointMethod = {
   [Endpoint.Pair]: 'GET',
   [Endpoint.Vote]: 'POST',
   [Endpoint.Standings]: 'GET',
+  [Endpoint.EraseMe]: 'POST',
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnPostDelete]: 'POST',

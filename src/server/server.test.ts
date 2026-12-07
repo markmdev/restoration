@@ -10,8 +10,9 @@ import {
   type StateRsp,
   type WallRsp,
 } from '../shared/api.ts'
+import {paintings} from '../shared/paintings.ts'
 import type {Repair} from '../shared/repair.ts'
-import {hashes, useMemoryRedis} from '../test/memory.ts'
+import {clearMemory, expiries, hashes, useMemoryRedis} from '../test/memory.ts'
 import {onReq} from './server.ts'
 
 const PAINTER = 't2_painter'
@@ -32,6 +33,9 @@ let serverURL: string
 const moderators = reddit.getModerators.bind(reddit)
 const submit = reddit.submitCustomPost.bind(reddit)
 const postById = reddit.getPostById.bind(reddit)
+const newPosts = reddit.getNewPosts.bind(reddit)
+const submitted: {painting: string; previous?: {post: string}}[] = []
+let listed: string[] = []
 const POSTED = new Date('2026-11-27T13:00:04Z')
 let realRedis: () => void
 
@@ -40,10 +44,18 @@ before(async () => {
   reddit.getModerators = ((opts: {username?: string}) => ({
     all: async () => (opts.username === NAMES[MOD] ? [{}] : []),
   })) as unknown as typeof reddit.getModerators
-  reddit.submitCustomPost = (async () => ({
-    id: 't3_today',
-    url: 'https://www.reddit.com/r/restoration_dev/comments/today/',
-  })) as unknown as typeof reddit.submitCustomPost
+  reddit.submitCustomPost = (async (opts: {
+    postData: (typeof submitted)[number]
+  }) => {
+    submitted.push(opts.postData)
+    return {
+      id: 't3_today',
+      url: 'https://www.reddit.com/r/restoration_dev/comments/today/',
+    }
+  }) as unknown as typeof reddit.submitCustomPost
+  reddit.getNewPosts = (() => ({
+    all: async () => listed.map(id => ({id, createdAt: POSTED})),
+  })) as unknown as typeof reddit.getNewPosts
   reddit.getPostById = (async () => ({
     createdAt: POSTED,
   })) as unknown as typeof reddit.getPostById
@@ -79,13 +91,18 @@ after(async () => {
   reddit.getModerators = moderators
   reddit.submitCustomPost = submit
   reddit.getPostById = postById
+  reddit.getNewPosts = newPosts
   if (!server.listening) return
   await new Promise<void>((resolve, reject) => {
     server.close(err => (err ? reject(err) : resolve()))
   })
 })
 
-beforeEach(() => hashes.clear())
+beforeEach(() => {
+  clearMemory()
+  submitted.length = 0
+  listed = []
+})
 
 type On = {post?: string; previous?: string}
 
@@ -130,10 +147,16 @@ test('a saved repair comes back to its painter, and to nobody else', async () =>
   assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
   assert.deepEqual(await state(PAINTER), {
     player: PAINTER,
+    name: 'painter',
     repair: REPAIR,
     wall: 1,
+    streak: 1,
   })
-  assert.deepEqual(await state(OTHER), {player: OTHER, wall: 1})
+  assert.deepEqual(await state(OTHER), {
+    player: OTHER,
+    name: 'other',
+    wall: 1,
+  })
   assert.deepEqual(await state(undefined), {wall: 1})
 })
 
@@ -218,7 +241,10 @@ test("a deleted post's repairs and reports are removed", async () => {
     await post(Endpoint.OnPostDelete, undefined, {postId: 't3_post'}),
     200,
   )
-  assert.equal(hashes.size, 0)
+  assert.deepEqual(
+    [...hashes.keys()].filter(key => key.includes('t3_post')),
+    [],
+  )
 })
 
 test("a vote is one logged-in player choosing between two others on today's wall, once a pair", async () => {
@@ -450,4 +476,206 @@ test("when today's post is deleted, older posts stay closed and their cards lose
   assert.equal(closed?.today, undefined)
   assert.equal(closed?.repairs, 1)
   assert.equal(await post(Endpoint.SaveRepair, OTHER, {strokes: REPAIR}), 403)
+})
+
+test('Skip only shows when another pair is left to judge', async () => {
+  for (const player of [PAINTER, OTHER, MOD])
+    assert.equal(
+      await post(Endpoint.SaveRepair, player, {strokes: REPAIR}),
+      200,
+    )
+  const only = await get<PairRsp>(Endpoint.Pair, MOD)
+  assert.equal(only.another, false)
+  const skipped = await get<PairRsp>(
+    `${Endpoint.Pair}?skip=${OTHER}:${PAINTER}` as Endpoint,
+    MOD,
+  )
+  assert.equal(skipped.another, false)
+
+  assert.equal(
+    await post(Endpoint.SaveRepair, 't2_fourth', {strokes: REPAIR}),
+    200,
+  )
+  const first = await get<PairRsp>(Endpoint.Pair, MOD)
+  assert.equal(first.another, true)
+  const [a, b] = (first.pair ?? []).map(print => print.player).sort()
+  const next = await get<PairRsp>(
+    `${Endpoint.Pair}?skip=${a}:${b}` as Endpoint,
+    MOD,
+  )
+  assert.notDeepEqual(next.pair?.map(print => print.player).sort(), [a, b])
+})
+
+async function postDaily(times: number): Promise<string[]> {
+  for (let i = 0; i < times; i++)
+    assert.equal(await post(Endpoint.OnDailyPost, undefined, {}), 200)
+  return submitted.splice(0).map(made => made.painting)
+}
+
+test('a new subreddit gets every painting once, in catalogue order, before any comes back', async () => {
+  const ids = paintings.map(painting => painting.id)
+  assert.deepEqual(await postDaily(ids.length), ids)
+  assert.deepEqual(await postDaily(2), ids.slice(0, 2))
+})
+
+test('a subreddit that had the first four paintings in turn gets every other painting before a repeat, then the one posted longest ago', async () => {
+  hashes.set('strings', new Map([['posts', '9']]))
+  const ids = paintings.map(painting => painting.id)
+  const fresh = ids.slice(4)
+  assert.deepEqual(await postDaily(fresh.length), fresh)
+  assert.deepEqual(await postDaily(4), [ids[1], ids[2], ids[3], ids[0]])
+})
+
+test("a post's data keeps the 30 days from its first write, whoever writes later", async () => {
+  const before = Math.floor(Date.now() / 1000)
+  assert.equal(await post(Endpoint.SaveRepair, PAINTER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.ReportRepair, MOD, {player: PAINTER}), 200)
+  const thirtyDays = 30 * 24 * 60 * 60
+  for (const key of ['repairs:t3_post', 'painters:t3_post', 'reports:t3_post'])
+    assert.ok((expiries.get(key) as number) >= before + thirtyDays, key)
+
+  const first = 1_000
+  for (const key of ['repairs:t3_post', 'painters:t3_post', 'reports:t3_post'])
+    expiries.set(key, first)
+  assert.equal(await post(Endpoint.SaveRepair, OTHER, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.SaveRepair, MOD, {strokes: REPAIR}), 200)
+  assert.equal(await post(Endpoint.ReportRepair, OTHER, {player: PAINTER}), 200)
+  assert.equal(
+    await post(Endpoint.Vote, 't2_voter', {
+      a: PAINTER,
+      b: OTHER,
+      winner: OTHER,
+    }),
+    200,
+  )
+  const votesKept = expiries.get('votes:t3_post') as number
+  expiries.set('votes:t3_post', first)
+  assert.equal(
+    await post(Endpoint.Vote, 't2_voter', {a: PAINTER, b: MOD, winner: MOD}),
+    200,
+  )
+  assert.ok(votesKept >= before + thirtyDays)
+  for (const key of [
+    'repairs:t3_post',
+    'painters:t3_post',
+    'reports:t3_post',
+    'votes:t3_post',
+  ])
+    assert.equal(expiries.get(key), first, key)
+})
+
+test('a streak counts posts repaired one after another, and starts again after a missed day', async () => {
+  assert.equal(
+    await post(
+      Endpoint.SaveRepair,
+      PAINTER,
+      {strokes: REPAIR},
+      {post: 't3_day1'},
+    ),
+    200,
+  )
+  assert.equal(
+    await post(
+      Endpoint.SaveRepair,
+      PAINTER,
+      {strokes: REPAIR},
+      {post: 't3_day2', previous: 't3_day1'},
+    ),
+    200,
+  )
+  assert.equal(
+    (await state(PAINTER, {post: 't3_day2', previous: 't3_day1'})).streak,
+    2,
+  )
+  assert.equal((await state(PAINTER, {post: 't3_day1'})).streak, undefined)
+  assert.equal(
+    (await state(OTHER, {post: 't3_day2', previous: 't3_day1'})).streak,
+    undefined,
+  )
+  assert.equal(
+    await post(
+      Endpoint.SaveRepair,
+      PAINTER,
+      {strokes: REPAIR},
+      {post: 't3_day4', previous: 't3_day3'},
+    ),
+    200,
+  )
+  assert.equal(
+    (await state(PAINTER, {post: 't3_day4', previous: 't3_day3'})).streak,
+    1,
+  )
+})
+
+test("erasing a player's data removes their repairs, names, votes, reports and streak from every post, and leaves everyone else's", async () => {
+  const today = {post: 't3_post', previous: 't3_yesterday'}
+  const yesterday = {post: 't3_yesterday'}
+  const made = {post: 't3_made'}
+  const listedOnly = {post: 't3_listed'}
+  for (const on of [made, listedOnly, yesterday, today])
+    for (const player of [PAINTER, OTHER, MOD])
+      assert.equal(
+        await post(Endpoint.SaveRepair, player, {strokes: REPAIR}, on),
+        200,
+      )
+  assert.equal(
+    await post(Endpoint.Vote, PAINTER, {a: OTHER, b: MOD, winner: MOD}, today),
+    200,
+  )
+  assert.equal(
+    await post(
+      Endpoint.Vote,
+      OTHER,
+      {a: PAINTER, b: MOD, winner: PAINTER},
+      today,
+    ),
+    200,
+  )
+  assert.equal(
+    await post(Endpoint.Vote, PAINTER, {a: OTHER, b: MOD, winner: OTHER}, made),
+    200,
+  )
+  assert.equal(
+    await post(Endpoint.ReportRepair, PAINTER, {player: OTHER}, today),
+    200,
+  )
+  assert.equal(
+    await post(Endpoint.ReportRepair, OTHER, {player: PAINTER}, today),
+    200,
+  )
+  assert.equal(
+    await post(Endpoint.ReportRepair, MOD, {player: OTHER}, today),
+    200,
+  )
+  hashes.set('posts:made', new Map([['t3_made', `${Date.now()}`]]))
+  listed = ['t3_listed']
+
+  assert.equal(await post(Endpoint.EraseMe, undefined, {}, today), 401)
+  assert.equal(await post(Endpoint.EraseMe, PAINTER, {}, today), 200)
+
+  for (const [key, hash] of hashes)
+    for (const [field, value] of hash) {
+      assert.doesNotMatch(field, new RegExp(PAINTER), `${key} ${field}`)
+      assert.doesNotMatch(value, new RegExp(PAINTER), `${key} ${field}`)
+    }
+  assert.equal(hashes.has(`streak:${PAINTER}`), false)
+  assert.equal(hashes.get('strings')?.has(`streak:${PAINTER}`), false)
+  for (const on of ['t3_yesterday', 't3_post', 't3_made', 't3_listed']) {
+    assert.deepEqual(
+      [...(hashes.get(`repairs:${on}`)?.keys() ?? [])].sort(),
+      [MOD, OTHER],
+      on,
+    )
+    assert.deepEqual(
+      [...(hashes.get(`painters:${on}`)?.keys() ?? [])].sort(),
+      [MOD, OTHER],
+      on,
+    )
+  }
+  assert.deepEqual(
+    [...(hashes.get('reports:t3_post')?.keys() ?? [])],
+    [`${OTHER}:${MOD}`],
+  )
+  assert.deepEqual((await state(PAINTER, today)).repair, undefined)
+  assert.equal((await state(OTHER, today)).streak, 2)
 })

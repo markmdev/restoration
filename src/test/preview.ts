@@ -4,7 +4,12 @@ import {createServer} from 'node:http'
 import {extname} from 'node:path'
 import {type Context, reddit, runWithContext} from '@devvit/web/server'
 import type {T2, T3} from '@devvit/web/shared'
-import {dbSaveRepair, dbSaveVote, dbSetLastPost} from '../server/db.ts'
+import {
+  dbSaveRepair,
+  dbSaveVote,
+  dbSetLastPost,
+  dbSetStreak,
+} from '../server/db.ts'
 import {onReq} from '../server/server.ts'
 import {findPainting, paintings} from '../shared/paintings.ts'
 import type {Repair} from '../shared/repair.ts'
@@ -16,6 +21,7 @@ const USAGE = `The game outside Reddit, for working on its pages, on 127.0.0.1:$
   http://127.0.0.1:8787/paint.html?painting=436532&player=me      the larger view, as a logged-in player
   …&wall=37                                                       37 made-up repairs on today's wall
   …&yesterday=37&votes=96                                         yesterday's post with 37 repairs and 96 votes
+  …&streak=3                                                      the player's repair today is their third day in a row
   …&mod=1                                                         the player moderates the subreddit
   …&closed=1                                                      a newer post exists, so this one is closed
   wall.html, judge.html and yesterday.html open those views. Reddit's own parts (opening one view from another) only work on Reddit.`
@@ -70,6 +76,9 @@ reddit.getModerators = (() => ({
 reddit.getUserById = (async (id: string) => ({
   username: id.slice(3),
 })) as unknown as typeof reddit.getUserById
+reddit.getNewPosts = (() => ({
+  all: async () => [],
+})) as unknown as typeof reddit.getNewPosts
 reddit.getPostById = (async () => ({
   createdAt: new Date(Date.now() - 86_400_000),
 })) as unknown as typeof reddit.getPostById
@@ -167,6 +176,9 @@ createServer(async (req, rsp) => {
         post: query.get('closed') === '1' ? NEWER : TODAY,
         painting,
       })
+      const streak = Number(query.get('streak') ?? 0)
+      if (streak && served.player)
+        await dbSetStreak(served.player as T2, {post: TODAY, days: streak})
       const wall = Number(query.get('wall') ?? 0)
       if (wall)
         await fill(
